@@ -27,3 +27,6 @@ dist-ssr
 .egm/
 # EGM scratch artifacts
 .dev/docs/
+
+# kredensial lokal (Supabase, Google client id)
+.env.local

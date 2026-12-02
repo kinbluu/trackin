@@ -1,122 +1,80 @@
 import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import Budget from './screens/Budget.tsx'
+import Home from './screens/Home.tsx'
+import Import from './screens/Import.tsx'
+import Ledger from './screens/Ledger.tsx'
+import QuickAdd from './screens/QuickAdd.tsx'
 
-function App() {
-  const [count, setCount] = useState(0)
+type Tab = 'home' | 'ledger' | 'budget' | 'import'
+
+const TABS: { id: Tab; label: string; icon: string }[] = [
+  { id: 'home', label: 'Ringkasan', icon: '◎' },
+  { id: 'ledger', label: 'Transaksi', icon: '≡' },
+  { id: 'budget', label: 'Anggaran', icon: '▤' },
+  { id: 'import', label: 'Impor', icon: '↧' },
+]
+
+export default function App() {
+  const [tab, setTab] = useState<Tab>('home')
+  const [quickAdd, setQuickAdd] = useState(false)
+  const [focusTx, setFocusTx] = useState<string | null>(null)
+
+  function renderTab(item: (typeof TABS)[number]) {
+    return (
+      <button
+        key={item.id}
+        type="button"
+        className={'nav-btn' + (tab === item.id ? ' active' : '')}
+        onClick={() => {
+          setTab(item.id)
+          setFocusTx(null)
+        }}
+        aria-current={tab === item.id ? 'page' : undefined}
+      >
+        <span className="nav-icon" aria-hidden="true">
+          {item.icon}
+        </span>
+        <span className="nav-label">{item.label}</span>
+      </button>
+    )
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
+    <div className="app">
+      <header className="topbar">
+        <span className="brand">trackin</span>
+        <span className="topbar-sub">uang pribadi</span>
+      </header>
+
+      <main className="content">
+        {tab === 'home' && (
+          <Home
+            onGoImport={() => setTab('import')}
+            onOpenTx={(id) => {
+              setFocusTx(id)
+              setTab('ledger')
+            }}
+          />
+        )}
+        {tab === 'ledger' && <Ledger key={focusTx ?? 'all'} focusId={focusTx} />}
+        {tab === 'budget' && <Budget />}
+        {tab === 'import' && <Import />}
+      </main>
+
+      <nav className="nav" aria-label="Navigasi utama">
+        {TABS.slice(0, 2).map((item) => renderTab(item))}
         <button
           type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
+          className="nav-add"
+          onClick={() => setQuickAdd(true)}
+          aria-label="Catat transaksi cepat"
         >
-          Count is {count}
+          <span aria-hidden="true">+</span>
         </button>
-      </section>
+        {TABS.slice(2).map((item) => renderTab(item))}
+      </nav>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      {quickAdd && <QuickAdd onClose={() => setQuickAdd(false)} />}
+    </div>
   )
 }
-
-export default App
