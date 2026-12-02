@@ -145,6 +145,7 @@ export async function pullThenPush() {
 
 export async function pull(): Promise<boolean> {
   if (!session) return false;
+  const account = session.user.id;
   const supabase = getClient();
   const auth = "Bearer " + session.access_token;
   publish({ busy: true, message: "menarik data" });
@@ -164,6 +165,12 @@ export async function pull(): Promise<boolean> {
     .maybeSingle();
   if (stateError) {
     publish({ busy: false, message: stateError.message });
+    return false;
+  }
+  // Restore menulis ke state lokal dan memicu kirim tertunda, jadi hasil tarik
+  // akun lain tidak boleh masuk begitu saja setelah sesi berganti.
+  if (!session || session.user.id !== account) {
+    publish({ busy: false, message: "akun berganti, tarik dibatalkan" });
     return false;
   }
   const budgets = (stateRow?.budgets ?? undefined) as Budgets | undefined;
