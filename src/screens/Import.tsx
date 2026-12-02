@@ -230,6 +230,7 @@ export default function Import() {
                   {rule} → {sourceLabel(source)}
                 </span>
                 <Button
+                  className="tap"
                   size="sm"
                   onClick={() => {
                     const next = { ...settings.sourceKeywords }

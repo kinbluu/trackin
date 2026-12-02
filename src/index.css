@@ -79,6 +79,24 @@
   color: var(--on-accent);
 }
 
+/* Glisse's controls stop at 40px, under the 44px a touch target needs. This
+   grows the hit area around the control, centred on it, without changing how
+   it looks or how it sits in the row. */
+.tap {
+  position: relative;
+}
+
+.tap::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  translate: -50% -50%;
+  border-radius: inherit;
+}
+
 /* A segment is a fixed 84px and the thumb steps by exactly that, so the
    control keeps the width of its segments instead of stretching past them. */
 .lg-segmented {

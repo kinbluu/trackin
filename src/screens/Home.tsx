@@ -36,9 +36,9 @@ export default function Home({ onGoImport, onOpenTx }: Props) {
     <div className="screen">
       <h1 className="sr-only">Ringkasan</h1>
       <div className="month-nav">
-        <Button icon={<Icon name="left" />} aria-label="Bulan sebelumnya" onClick={() => setMonth(shiftMonth(month, -1))} />
+        <Button className="tap" icon={<Icon name="left" />} aria-label="Bulan sebelumnya" onClick={() => setMonth(shiftMonth(month, -1))} />
         <span className="month-label">{monthLabel(month)}</span>
-        <Button icon={<Icon name="right" />} aria-label="Bulan berikutnya" onClick={() => setMonth(shiftMonth(month, 1))} />
+        <Button className="tap" icon={<Icon name="right" />} aria-label="Bulan berikutnya" onClick={() => setMonth(shiftMonth(month, 1))} />
       </div>
 
       <section className="hero">

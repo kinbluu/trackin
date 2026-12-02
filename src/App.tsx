@@ -57,6 +57,7 @@ export default function App() {
             'spacer',
             <Button
               key="theme"
+              className="tap"
               icon={<Icon name={theme === 'dark' ? 'sun' : 'moon'} />}
               aria-label={theme === 'dark' ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'}
               onClick={toggleTheme}
@@ -91,6 +92,7 @@ export default function App() {
           style={NAV_WIDTH}
         />
         <Button
+          className="tap"
           variant="filled"
           icon={<Icon name="plus" />}
           aria-label="Catat transaksi cepat"
