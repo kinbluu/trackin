@@ -67,7 +67,7 @@ export default function App() {
       </header>
 
       <ScrollArea className="app-scroll" bar="var(--bar-h)" foot="var(--foot-h)">
-        <main className="content" data-glisse-backdrop="">
+        <main className="flex flex-col gap-4 p-4" data-glisse-backdrop="">
           {tab === 'home' && (
             <Home
               onGoImport={() => setTab('import')}

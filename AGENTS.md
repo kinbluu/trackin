@@ -32,3 +32,12 @@ Only an explicit choice of antislop during or after selects a session mode. A re
 If the mode is unresolved, ask during/after and end the response; wait for the answer before any UI review, planning, or concept. For read-only tasks, put the active-mode notice only at the start of the final answer, never in progress messages. For editing tasks, announce before the first edit and omit it from the final answer.
 To update antislop later: `npx antislop-ai --update`, or run `npx antislop-ai` and pick Overwrite them.
 <!-- antislop:end -->
+
+## Styling
+
+Tailwind CSS v4 through `@tailwindcss/vite`. `src/index.css` is the one stylesheet:
+
+- `@theme` / `@theme inline` maps the app palette onto Tailwind's names (`bg-page`, `bg-surface`, `text-ink`, `text-muted`, `text-accent`, `border-line`, `rounded-card`, `rounded-tile`). A `--spacing` step is 4px, so `p-4` is 16px.
+- New markup uses utilities. Repeated structures (`card`, `tx-row`, `pill`, `bar`, `field`) stay classes under `@layer components`, so a utility on the same element still wins.
+- The Glisse overrides (`.lg-*`, `.tap`) stay outside every layer on purpose: Glisse's own stylesheet is unlayered, and unlayered always beats layered.
+- The theme lives on `<html data-theme>`, set in `index.html` before the first paint. No `dark:` variants.
