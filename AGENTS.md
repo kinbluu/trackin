@@ -38,6 +38,7 @@ To update antislop later: `npx antislop-ai --update`, or run `npx antislop-ai` a
 Tailwind CSS v4 through `@tailwindcss/vite`. `src/index.css` is the one stylesheet:
 
 - `@theme` / `@theme inline` maps the app palette onto Tailwind's names (`bg-page`, `bg-surface`, `text-ink`, `text-muted`, `text-accent`, `border-line`, `rounded-card`, `rounded-tile`). A `--spacing` step is 4px, so `p-4` is 16px.
+- The import scans `src/` plus `index.html` only (`source('./')` with `@source '../index.html'`). Left on the whole repository, Tailwind reads class names out of the docs and skill files and ships dead utilities.
 - New markup uses utilities. Repeated structures (`card`, `tx-row`, `pill`, `bar`, `field`) stay classes under `@layer components`, so a utility on the same element still wins.
 - The Glisse overrides (`.lg-*`, `.tap`) stay outside every layer on purpose: Glisse's own stylesheet is unlayered, and unlayered always beats layered.
-- The theme lives on `<html data-theme>`, set in `index.html` before the first paint. No `dark:` variants.
+- The theme lives on `<html data-theme>`, set in `index.html` before the first paint. `dark:` is bound to that attribute, not the OS, though the tokens already flip with it.

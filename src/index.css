@@ -1,4 +1,12 @@
-@import 'tailwindcss';
+/* Scanned from the app only: left to the whole repository, Tailwind reads the
+   class names in the docs and skill files and ships utilities nothing uses. */
+@import 'tailwindcss' source('./');
+
+@source '../index.html';
+
+/* The theme is a toggle on <html data-theme>, not the OS, so `dark:` follows
+   the choice the toggle makes. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 /* Glisse ships its own stylesheet, inserted first in <head>, so what is here
    lays out the app and styles its own content. The controls, the surfaces and
