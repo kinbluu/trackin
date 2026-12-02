@@ -1,28 +1,33 @@
-import { useState } from 'react'
-import { Button } from 'glisse'
-import { categoryOf } from '../lib/categories.ts'
-import { dayLabel, currentMonth, monthLabel, shiftMonth } from '../lib/month.ts'
-import { idr, idrShort } from '../lib/money.ts'
-import { useStore } from '../lib/store.ts'
-import { buildInsights } from '../lib/insights.ts'
-import { categorySpend, summarize } from '../lib/summary.ts'
-import { Bar } from '../components/Bar.tsx'
-import { Card } from '../components/Card.tsx'
-import { CategoryMark } from '../components/CategoryMark.tsx'
-import { Empty } from '../components/Empty.tsx'
-import { Icon } from '../components/Icon.tsx'
-import { SectionTitle } from '../components/SectionTitle.tsx'
+import { useState } from "react";
+import { Button } from "glisse";
+import { categoryOf } from "../lib/categories.ts";
+import {
+  dayLabel,
+  currentMonth,
+  monthLabel,
+  shiftMonth,
+} from "../lib/month.ts";
+import { idr, idrShort } from "../lib/money.ts";
+import { useStore } from "../lib/store.ts";
+import { buildInsights } from "../lib/insights.ts";
+import { categorySpend, summarize } from "../lib/summary.ts";
+import { Bar } from "../components/Bar.tsx";
+import { Card } from "../components/Card.tsx";
+import { CategoryMark } from "../components/CategoryMark.tsx";
+import { Empty } from "../components/Empty.tsx";
+import { Icon } from "../components/Icon.tsx";
+import { SectionTitle } from "../components/SectionTitle.tsx";
 
 type Props = {
-  onGoImport: () => void
-  onOpenTx: (id: string) => void
-}
+  onGoImport: () => void;
+  onOpenTx: (id: string) => void;
+};
 
 export default function Home({ onGoImport, onOpenTx }: Props) {
-  const { tx, budgets, settings } = useStore()
-  const [month, setMonth] = useState(currentMonth())
-  const summary = summarize(tx, month, settings)
-  const insights = buildInsights(tx, month, settings, budgets)
+  const { tx, budgets, settings } = useStore();
+  const [month, setMonth] = useState(currentMonth());
+  const summary = summarize(tx, month, settings);
+  const insights = buildInsights(tx, month, settings, budgets);
 
   const alerts = Object.entries(budgets)
     .map(([categoryId, limit]) => ({
@@ -31,19 +36,33 @@ export default function Home({ onGoImport, onOpenTx }: Props) {
       spent: categorySpend(tx, month, settings, categoryId),
     }))
     .filter((item) => item.spent / item.limit >= 0.8)
-    .sort((a, b) => b.spent / b.limit - a.spent / a.limit)
+    .sort((a, b) => b.spent / b.limit - a.spent / a.limit);
 
   const recent = [...summary.counted]
-    .sort((a, b) => (a.date === b.date ? b.createdAt - a.createdAt : b.date.localeCompare(a.date)))
-    .slice(0, 5)
+    .sort((a, b) =>
+      a.date === b.date
+        ? b.createdAt - a.createdAt
+        : b.date.localeCompare(a.date),
+    )
+    .slice(0, 5);
 
   return (
     <div className="screen">
       <h1 className="sr-only">Ringkasan</h1>
       <div className="month-nav">
-        <Button className="tap" icon={<Icon name="left" />} aria-label="Bulan sebelumnya" onClick={() => setMonth(shiftMonth(month, -1))} />
+        <Button
+          className="tap"
+          icon={<Icon name="left" />}
+          aria-label="Bulan sebelumnya"
+          onClick={() => setMonth(shiftMonth(month, -1))}
+        />
         <span className="month-label">{monthLabel(month)}</span>
-        <Button className="tap" icon={<Icon name="right" />} aria-label="Bulan berikutnya" onClick={() => setMonth(shiftMonth(month, 1))} />
+        <Button
+          className="tap"
+          icon={<Icon name="right" />}
+          aria-label="Bulan berikutnya"
+          onClick={() => setMonth(shiftMonth(month, 1))}
+        />
       </div>
 
       <section className="hero">
@@ -60,12 +79,15 @@ export default function Home({ onGoImport, onOpenTx }: Props) {
           </div>
           <div>
             <p className="label">Selisih</p>
-            <p className={'value ' + (summary.net >= 0 ? 'in' : 'out')}>{idrShort(summary.net)}</p>
+            <p className={"value " + (summary.net >= 0 ? "in" : "out")}>
+              {idrShort(summary.net)}
+            </p>
           </div>
         </div>
         {summary.transfers > 0 && (
           <p className="footnote">
-            {idr(summary.transfers)} pindah antar-akun tidak dihitung sebagai pengeluaran.
+            {idr(summary.transfers)} pindah antar-akun tidak dihitung sebagai
+            pengeluaran.
           </p>
         )}
       </section>
@@ -75,7 +97,7 @@ export default function Home({ onGoImport, onOpenTx }: Props) {
           <SectionTitle>Perhatian</SectionTitle>
           <ul className="insight-list">
             {insights.map((insight) => (
-              <li key={insight.title} className={'insight ' + insight.tone}>
+              <li key={insight.title} className={"insight " + insight.tone}>
                 <span className="insight-dot" aria-hidden="true" />
                 <div>
                   <p className="insight-title">{insight.title}</p>
@@ -91,19 +113,21 @@ export default function Home({ onGoImport, onOpenTx }: Props) {
         <Card>
           <SectionTitle>Anggaran</SectionTitle>
           {alerts.map((item) => {
-            const category = categoryOf(item.categoryId)
-            const ratio = item.spent / item.limit
+            const category = categoryOf(item.categoryId);
+            const ratio = item.spent / item.limit;
             return (
               <div className="alert-row" key={item.categoryId}>
                 <div className="row-between">
                   <span className="cat-name">{category.label}</span>
-                  <span className={'value ' + (ratio > 1 ? 'out' : 'warn-text')}>
+                  <span
+                    className={"value " + (ratio > 1 ? "out" : "warn-text")}
+                  >
                     {idrShort(item.spent)} / {idrShort(item.limit)}
                   </span>
                 </div>
-                <Bar value={ratio * 100} tone={ratio > 1 ? 'over' : 'warn'} />
+                <Bar value={ratio * 100} tone={ratio > 1 ? "over" : "warn"} />
               </div>
-            )
+            );
           })}
         </Card>
       )}
@@ -131,7 +155,9 @@ export default function Home({ onGoImport, onOpenTx }: Props) {
                 </div>
                 <div className="bar-row">
                   <Bar value={category.share * 100} tone="neutral" />
-                  <span className="bar-share">{Math.round(category.share * 100)}%</span>
+                  <span className="bar-share">
+                    {Math.round(category.share * 100)}%
+                  </span>
                 </div>
               </li>
             ))}
@@ -144,29 +170,37 @@ export default function Home({ onGoImport, onOpenTx }: Props) {
           <SectionTitle>Terakhir</SectionTitle>
           <ul className="tx-list">
             {recent.map((item) => {
-              const category = categoryOf(item.category)
+              const category = categoryOf(item.category);
               return (
                 <li key={item.id}>
-                  <button type="button" className="tx-row" onClick={() => onOpenTx(item.id)}>
+                  <button
+                    type="button"
+                    className="tx-row"
+                    onClick={() => onOpenTx(item.id)}
+                  >
                     <CategoryMark label={category.label} />
                     <span className="tx-main">
                       <span className="tx-merchant">{item.merchant}</span>
                       <span className="tx-meta">
                         {dayLabel(item.date)} · {category.label}
-                        {item.internal ? ' · transfer' : ''}
+                        {item.internal ? " · transfer" : ""}
                       </span>
                     </span>
-                    <span className={'tx-amount ' + (item.direction === 'in' ? 'in' : 'out')}>
-                      {item.direction === 'in' ? '+' : '−'}
+                    <span
+                      className={
+                        "tx-amount " + (item.direction === "in" ? "in" : "out")
+                      }
+                    >
+                      {item.direction === "in" ? "+" : "−"}
                       {idrShort(item.amount)}
                     </span>
                   </button>
                 </li>
-              )
+              );
             })}
           </ul>
         </Card>
       )}
     </div>
-  )
+  );
 }

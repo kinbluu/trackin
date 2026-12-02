@@ -109,26 +109,26 @@ These rules are **always enforced**. Each links to a file with Incorrect/Correct
 
 ## Component Selection
 
-| Need | Use |
-| --- | --- |
-| A glass surface, card or lens | `Glass` (`variant`, `interactive`, `tint`) |
-| An action | `Button` (`variant="filled"` for the primary one) |
-| On/off | `Switch` (iOS-style), `Checkbox` (macOS-style, in a list of options) |
-| One of 2–5 options, side by side | `SegmentedControl` |
-| One of a few, in a list | `RadioGroup` |
-| One of many, compact | `Select` (native list), `Combobox` (type to filter) |
-| A number | `Slider` (continuous), `Stepper` (counts) |
-| Text | `Input` (`icon`, `trailing`, `clearable`), `SearchField` |
-| App navigation, bottom | `TabBar` |
-| App navigation, side | `Sidebar` and its parts |
-| Window bar with buttons and a title | `Toolbar` + `ToolbarTitle` |
-| Actions behind a "…" button | `Menu` |
-| Actions on right-click | `ContextMenu` |
-| Confirm or alert | `Dialog` (`dismissible={false}` for an alert) |
-| A form or panel over the page | `Modal` with `Modal.Header`/`Body`/`Footer` |
-| A panel from the bottom edge | `Sheet` (`snapPoints`, `title`, `closeButton`, `action`) |
-| Content scrolling under a bar | `ScrollArea` (`bar`, `foot`) |
-| Progress, known or not | `Progress` (bar), `Spinner` (indeterminate) |
+| Need                                | Use                                                                  |
+| ----------------------------------- | -------------------------------------------------------------------- |
+| A glass surface, card or lens       | `Glass` (`variant`, `interactive`, `tint`)                           |
+| An action                           | `Button` (`variant="filled"` for the primary one)                    |
+| On/off                              | `Switch` (iOS-style), `Checkbox` (macOS-style, in a list of options) |
+| One of 2–5 options, side by side    | `SegmentedControl`                                                   |
+| One of a few, in a list             | `RadioGroup`                                                         |
+| One of many, compact                | `Select` (native list), `Combobox` (type to filter)                  |
+| A number                            | `Slider` (continuous), `Stepper` (counts)                            |
+| Text                                | `Input` (`icon`, `trailing`, `clearable`), `SearchField`             |
+| App navigation, bottom              | `TabBar`                                                             |
+| App navigation, side                | `Sidebar` and its parts                                              |
+| Window bar with buttons and a title | `Toolbar` + `ToolbarTitle`                                           |
+| Actions behind a "…" button         | `Menu`                                                               |
+| Actions on right-click              | `ContextMenu`                                                        |
+| Confirm or alert                    | `Dialog` (`dismissible={false}` for an alert)                        |
+| A form or panel over the page       | `Modal` with `Modal.Header`/`Body`/`Footer`                          |
+| A panel from the bottom edge        | `Sheet` (`snapPoints`, `title`, `closeButton`, `action`)             |
+| Content scrolling under a bar       | `ScrollArea` (`bar`, `foot`)                                         |
+| Progress, known or not              | `Progress` (bar), `Spinner` (indeterminate)                          |
 
 ## Converting an existing UI
 
@@ -140,19 +140,19 @@ Asked to turn an interface that already exists into Liquid Glass ("make my app l
 4. Remove what Glisse now does: the old components' classes and variants, hand-rolled blur and `backdrop-filter`, spinners in buttons, `z-index` on overlays, `dark:` overrides.
 5. Leave layout, routing, data and copy as they are. Convert a page at a time when the app is large, and say what was left unconverted and why.
 
-| From | To |
-| --- | --- |
-| Button, IconButton | `Button` (`variant="filled"` for the primary one; `icon`; `destructive`; `loading`) |
-| Input, Textarea-less text fields, search boxes | `Input`, `SearchField` |
-| Select, Dropdown (choose one) | `Select`, or `Combobox` when it filters as you type |
-| Switch, Toggle | `Switch`; Checkbox → `Checkbox`; RadioGroup → `RadioGroup` |
-| Tabs, ToggleGroup | `SegmentedControl`; bottom navigation → `TabBar` |
-| DropdownMenu | `Menu`; right-click menus → `ContextMenu` |
-| AlertDialog | `Dialog`; Dialog with a form → `Modal`; Drawer / bottom Sheet → `Sheet` |
-| Sidebar, side navigation | `Sidebar` and its parts, inside `SidebarProvider` |
-| Header bars, action bars | `Toolbar` + `ToolbarTitle`; what scrolls under them → `ScrollArea` |
-| Slider, number steppers, progress bars, spinners | `Slider`, `Stepper`, `Progress`, `Spinner` |
-| Card, Popover surface, panel | `Glass` |
+| From                                             | To                                                                                  |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Button, IconButton                               | `Button` (`variant="filled"` for the primary one; `icon`; `destructive`; `loading`) |
+| Input, Textarea-less text fields, search boxes   | `Input`, `SearchField`                                                              |
+| Select, Dropdown (choose one)                    | `Select`, or `Combobox` when it filters as you type                                 |
+| Switch, Toggle                                   | `Switch`; Checkbox → `Checkbox`; RadioGroup → `RadioGroup`                          |
+| Tabs, ToggleGroup                                | `SegmentedControl`; bottom navigation → `TabBar`                                    |
+| DropdownMenu                                     | `Menu`; right-click menus → `ContextMenu`                                           |
+| AlertDialog                                      | `Dialog`; Dialog with a form → `Modal`; Drawer / bottom Sheet → `Sheet`             |
+| Sidebar, side navigation                         | `Sidebar` and its parts, inside `SidebarProvider`                                   |
+| Header bars, action bars                         | `Toolbar` + `ToolbarTitle`; what scrolls under them → `ScrollArea`                  |
+| Slider, number steppers, progress bars, spinners | `Slider`, `Stepper`, `Progress`, `Spinner`                                          |
+| Card, Popover surface, panel                     | `Glass`                                                                             |
 
 There is no Glisse `Textarea`, `Table`, `Tooltip`, `Popover`, `Accordion` or date picker: keep the project's own, and put it on `Glass` where it should be glass.
 

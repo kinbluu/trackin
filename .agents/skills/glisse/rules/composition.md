@@ -23,12 +23,12 @@
 
 Glisse's controls leave out the DOM `onChange` and call a handler with the new value instead.
 
-| Handler | Components |
-| --- | --- |
-| `onValueChange(value)` | `Slider`, `Stepper` (number); `Input`, `SearchField`, `SegmentedControl`, `TabBar`, `Select`, `RadioGroup`, `Sidebar` (string); `Combobox` (string or `null`) |
-| `onCheckedChange(checked)` | `Switch`, `Checkbox` |
-| `onOpenChange(open)` | `Sheet`, `Dialog`, `Modal`, `ContextMenu`, `SidebarProvider` |
-| `onInputValueChange(text)` | `Combobox` (what's typed) |
+| Handler                    | Components                                                                                                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `onValueChange(value)`     | `Slider`, `Stepper` (number); `Input`, `SearchField`, `SegmentedControl`, `TabBar`, `Select`, `RadioGroup`, `Sidebar` (string); `Combobox` (string or `null`) |
+| `onCheckedChange(checked)` | `Switch`, `Checkbox`                                                                                                                                          |
+| `onOpenChange(open)`       | `Sheet`, `Dialog`, `Modal`, `ContextMenu`, `SidebarProvider`                                                                                                  |
+| `onInputValueChange(text)` | `Combobox` (what's typed)                                                                                                                                     |
 
 **Incorrect:**
 
@@ -72,14 +72,14 @@ Pass `value` with its handler to control a component, or `defaultValue` alone to
 
 Most components take their options as data.
 
-| Component | `items` |
-| --- | --- |
-| `SegmentedControl` | `{ value, label }[]` |
-| `TabBar` | `{ value, label, icon?, href? }[]` |
-| `Select`, `RadioGroup` | `{ value, label, disabled? }[]` |
-| `Combobox` | `{ value, label?, disabled? }[]` |
-| `Menu`, `ContextMenu` | `({ label, icon?, onSelect?, destructive?, disabled? } \| "separator")[]` |
-| `Toolbar` | groups of `{ label, icon?, onSelect?, href?, target?, disabled?, pressed? }[]`, `"spacer"`, or any element |
+| Component              | `items`                                                                                                    |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `SegmentedControl`     | `{ value, label }[]`                                                                                       |
+| `TabBar`               | `{ value, label, icon?, href? }[]`                                                                         |
+| `Select`, `RadioGroup` | `{ value, label, disabled? }[]`                                                                            |
+| `Combobox`             | `{ value, label?, disabled? }[]`                                                                           |
+| `Menu`, `ContextMenu`  | `({ label, icon?, onSelect?, destructive?, disabled? } \| "separator")[]`                                  |
+| `Toolbar`              | groups of `{ label, icon?, onSelect?, href?, target?, disabled?, pressed? }[]`, `"spacer"`, or any element |
 
 **Incorrect:**
 
@@ -186,13 +186,13 @@ import Link from "next/link";
 
 ## Choosing an overlay
 
-| Need | Use |
-| --- | --- |
-| Ask or say one thing; the page waits for the answer | `Dialog` (`dismissible={false}` for an alert that needs an answer) |
-| A form, settings or a panel in the middle of the window | `Modal` |
-| A panel from the bottom edge, draggable between heights or down to close | `Sheet` |
-| Actions behind a button | `Menu` |
-| Actions on right-click | `ContextMenu` |
+| Need                                                                     | Use                                                                |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Ask or say one thing; the page waits for the answer                      | `Dialog` (`dismissible={false}` for an alert that needs an answer) |
+| A form, settings or a panel in the middle of the window                  | `Modal`                                                            |
+| A panel from the bottom edge, draggable between heights or down to close | `Sheet`                                                            |
+| Actions behind a button                                                  | `Menu`                                                             |
+| Actions on right-click                                                   | `ContextMenu`                                                      |
 
 `Dialog`, `Sheet` and `Modal` open as a native modal `<dialog>` in the top layer, and `ContextMenu` and `Combobox` lists are portaled over the page. Don't give any of them a `z-index`, and don't wrap them in a portal.
 
@@ -223,7 +223,9 @@ import Link from "next/link";
   actions={
     <>
       <Button onClick={() => setOpen(false)}>Cancel</Button>
-      <Button destructive onClick={remove}>Delete</Button>
+      <Button destructive onClick={remove}>
+        Delete
+      </Button>
     </>
   }
 />
@@ -243,11 +245,17 @@ Compose a `Modal` from `Modal.Header` (with `Modal.Title`, `Modal.Action` and `M
 
 ```tsx
 <Modal open={open} onOpenChange={setOpen}>
-  <div className="modal-header">New project <button onClick={() => setOpen(false)}>×</button></div>
+  <div className="modal-header">
+    New project <button onClick={() => setOpen(false)}>×</button>
+  </div>
   <Input size="sm" aria-label="Name" />
   <Select size="sm" aria-label="Template" items={templates} />
-  <Button size="sm" onClick={() => setOpen(false)}>Cancel</Button>
-  <Button size="sm" variant="filled">Create</Button>
+  <Button size="sm" onClick={() => setOpen(false)}>
+    Cancel
+  </Button>
+  <Button size="sm" variant="filled">
+    Create
+  </Button>
 </Modal>
 ```
 
@@ -265,7 +273,9 @@ Compose a `Modal` from `Modal.Header` (with `Modal.Title`, `Modal.Action` and `M
   </Modal.Body>
   <Modal.Footer>
     <Modal.Close>Cancel</Modal.Close>
-    <Button variant="filled" onClick={create}>Create</Button>
+    <Button variant="filled" onClick={create}>
+      Create
+    </Button>
   </Modal.Footer>
 </Modal>
 ```
@@ -285,7 +295,11 @@ Compose a `Modal` from `Modal.Header` (with `Modal.Title`, `Modal.Action` and `M
   onOpenChange={setOpen}
   title="Share album"
   closeButton
-  action={<Button variant="filled" onClick={() => setOpen(false)}>Done</Button>}
+  action={
+    <Button variant="filled" onClick={() => setOpen(false)}>
+      Done
+    </Button>
+  }
   snapPoints={[0.4, 0.9]}
 >
   …
@@ -324,12 +338,25 @@ In `items`, an array of button items is a group on one piece of glass; `"spacer"
 <Toolbar
   aria-label="Library"
   items={[
-    [{ label: "Back", icon: <ChevronLeft /> }, { label: "Forward", icon: <ChevronRight />, disabled: true }],
+    [
+      { label: "Back", icon: <ChevronLeft /> },
+      { label: "Forward", icon: <ChevronRight />, disabled: true },
+    ],
     <ToolbarTitle title="Library" subtitle="24 albums" />,
     "spacer",
     [
-      { label: "Grid", icon: <GridIcon />, pressed: view === "grid", onSelect: () => setView("grid") },
-      { label: "List", icon: <ListIcon />, pressed: view === "list", onSelect: () => setView("list") },
+      {
+        label: "Grid",
+        icon: <GridIcon />,
+        pressed: view === "grid",
+        onSelect: () => setView("grid"),
+      },
+      {
+        label: "List",
+        icon: <ListIcon />,
+        pressed: view === "list",
+        onSelect: () => setView("list"),
+      },
     ],
     <SearchField aria-label="Search" placeholder="Search" />,
   ]}
@@ -393,7 +420,10 @@ Lay the bar over the area's top and give its depth as `bar`; what scrolls behind
 
 ```tsx
 <div style={{ height: 400, overflow: "auto" }}>
-  <Toolbar style={{ position: "sticky", top: 0, backdropFilter: "blur(20px)" }} items={items} />
+  <Toolbar
+    style={{ position: "sticky", top: 0, backdropFilter: "blur(20px)" }}
+    items={items}
+  />
   …
 </div>
 ```
@@ -401,8 +431,18 @@ Lay the bar over the area's top and give its depth as `bar`; what scrolls behind
 **Correct:**
 
 ```tsx
-<div style={{ position: "relative", display: "flex", flexDirection: "column", height: 400 }}>
-  <Toolbar style={{ position: "absolute", inset: "0 0 auto", zIndex: 1 }} items={items} />
+<div
+  style={{
+    position: "relative",
+    display: "flex",
+    flexDirection: "column",
+    height: 400,
+  }}
+>
+  <Toolbar
+    style={{ position: "absolute", inset: "0 0 auto", zIndex: 1 }}
+    items={items}
+  />
   <ScrollArea bar={52}>…</ScrollArea>
 </div>
 ```

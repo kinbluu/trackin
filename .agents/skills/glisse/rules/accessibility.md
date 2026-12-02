@@ -80,7 +80,9 @@ When a checkbox or switch has visible text beside it, wrap both in a `<label>` s
 **Incorrect:**
 
 ```tsx
-<Sheet open={open} onOpenChange={setOpen}>…</Sheet>
+<Sheet open={open} onOpenChange={setOpen}>
+  …
+</Sheet>
 ```
 
 **Correct:**

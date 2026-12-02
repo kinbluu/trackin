@@ -1,48 +1,49 @@
-import { useState } from 'react'
-import { Button, SegmentedControl, Sheet } from 'glisse'
-import { CATEGORY_ITEMS } from '../lib/categories.ts'
-import { idr } from '../lib/money.ts'
-import { todayKey } from '../lib/month.ts'
-import { actions } from '../lib/store.ts'
-import { Field, FieldLabel } from '../components/Field.tsx'
-import { Input } from '../components/Input.tsx'
-import { Select } from '../components/Select.tsx'
+import { useState } from "react";
+import { Button, SegmentedControl, Sheet } from "glisse";
+import { CATEGORY_ITEMS } from "../lib/categories.ts";
+import { idr } from "../lib/money.ts";
+import { todayKey } from "../lib/month.ts";
+import { actions } from "../lib/store.ts";
+import { Field, FieldLabel } from "../components/Field.tsx";
+import { Input } from "../components/Input.tsx";
+import { Select } from "../components/Select.tsx";
 
 const DIRECTIONS = [
-  { value: 'out', label: 'Keluar' },
-  { value: 'in', label: 'Masuk' },
-]
+  { value: "out", label: "Keluar" },
+  { value: "in", label: "Masuk" },
+];
 
 export default function QuickAdd({ onClose }: { onClose: () => void }) {
-  const [raw, setRaw] = useState('')
-  const [direction, setDirection] = useState<'out' | 'in'>('out')
-  const [category, setCategory] = useState('makan')
-  const [merchant, setMerchant] = useState('')
+  const [raw, setRaw] = useState("");
+  const [direction, setDirection] = useState<"out" | "in">("out");
+  const [category, setCategory] = useState("makan");
+  const [merchant, setMerchant] = useState("");
 
-  const amount = Number(raw.replace(/\D/g, ''))
-  const canSave = amount > 0
+  const amount = Number(raw.replace(/\D/g, ""));
+  const canSave = amount > 0;
 
   function save() {
-    if (!canSave) return
+    if (!canSave) return;
     actions.add([
       {
         date: todayKey(),
         amount,
         direction,
-        merchant: merchant.trim() || (direction === 'in' ? 'Uang masuk' : 'Tunai'),
+        merchant:
+          merchant.trim() || (direction === "in" ? "Uang masuk" : "Tunai"),
         category,
         internal: false,
-        source: 'manual',
+        source: "manual",
       },
-    ])
-    onClose()
+    ]);
+    onClose();
   }
 
   return (
     <Sheet
       open
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       title="Catat cepat"
       closeButton
@@ -59,7 +60,7 @@ export default function QuickAdd({ onClose }: { onClose: () => void }) {
             autoFocus
           />
         </Field>
-        <p className="display small">{amount > 0 ? idr(amount) : 'Rp0'}</p>
+        <p className="display small">{amount > 0 ? idr(amount) : "Rp0"}</p>
 
         <p className="label" id="quick-direction">
           Arah
@@ -68,7 +69,7 @@ export default function QuickAdd({ onClose }: { onClose: () => void }) {
           aria-labelledby="quick-direction"
           items={DIRECTIONS}
           value={direction}
-          onValueChange={(value) => setDirection(value as 'out' | 'in')}
+          onValueChange={(value) => setDirection(value as "out" | "in")}
           size="lg"
         />
 
@@ -85,7 +86,11 @@ export default function QuickAdd({ onClose }: { onClose: () => void }) {
 
         <Field>
           <FieldLabel>Catatan (opsional)</FieldLabel>
-          <Input value={merchant} onValueChange={setMerchant} placeholder="misal: parkir, jajan pasar" />
+          <Input
+            value={merchant}
+            onValueChange={setMerchant}
+            placeholder="misal: parkir, jajan pasar"
+          />
         </Field>
 
         <Button variant="filled" onClick={save} disabled={!canSave}>
@@ -93,5 +98,5 @@ export default function QuickAdd({ onClose }: { onClose: () => void }) {
         </Button>
       </div>
     </Sheet>
-  )
+  );
 }

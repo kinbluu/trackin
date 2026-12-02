@@ -29,7 +29,16 @@ Liquid Glass is defined by what it does to what's behind it: it bends it at the 
 ```tsx
 <div style={{ position: "relative" }}>
   <img data-glisse-backdrop="" src="/album-art.jpg" alt="" />
-  <Glass style={{ position: "absolute", inset: "auto 16px 16px", borderRadius: 24, padding: 16 }}>Now playing</Glass>
+  <Glass
+    style={{
+      position: "absolute",
+      inset: "auto 16px 16px",
+      borderRadius: 24,
+      padding: 16,
+    }}
+  >
+    Now playing
+  </Glass>
 </div>
 ```
 
@@ -140,7 +149,9 @@ Every Glisse control is already glass. Wrapping one in `Glass` stacks a second p
 ```tsx
 // Small body text on clear glass over a busy photo is unreadable.
 <Glass variant="clear" style={{ borderRadius: 16, padding: 12 }}>
-  <p style={{ fontSize: 12 }}>Taken on 12 March at Lisbon, with a 35mm lens at f/2.</p>
+  <p style={{ fontSize: 12 }}>
+    Taken on 12 March at Lisbon, with a 35mm lens at f/2.
+  </p>
 </Glass>
 ```
 
@@ -163,7 +174,13 @@ Every Glisse control is already glass. Wrapping one in `Glass` stacks a second p
 `interactive` makes glass answer a press as a control's glass does: it lights up under the pointer, grows, and flexes after a drag. Use it for glass the user presses or drags (a draggable lens, a custom tappable card), not for static panels.
 
 ```tsx
-<Glass interactive role="button" tabIndex={0} onClick={open} style={{ borderRadius: 24, padding: 16 }}>
+<Glass
+  interactive
+  role="button"
+  tabIndex={0}
+  onClick={open}
+  style={{ borderRadius: 24, padding: 16 }}
+>
   Open album
 </Glass>
 ```

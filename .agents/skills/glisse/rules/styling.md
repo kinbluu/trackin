@@ -48,12 +48,19 @@ Pass icons as elements through `icon` (or as children where a component takes th
 
 ```tsx
 const PlusIcon = () => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden>
+  <svg
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.8}
+    strokeLinecap="round"
+    aria-hidden
+  >
     <path d="M8 3v10M3 8h10" />
   </svg>
 );
 
-<Button icon={<PlusIcon />}>New</Button>
+<Button icon={<PlusIcon />}>New</Button>;
 ```
 
 ---

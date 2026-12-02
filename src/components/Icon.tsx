@@ -36,9 +36,9 @@ const ICONS = {
   ),
   moon: <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
-}
+};
 
-export type IconName = keyof typeof ICONS
+export type IconName = keyof typeof ICONS;
 
 /** Drawn in currentColor and left unsized: the component that holds it sizes it. */
 export function Icon({ name }: { name: IconName }) {
@@ -54,5 +54,5 @@ export function Icon({ name }: { name: IconName }) {
     >
       {ICONS[name]}
     </svg>
-  )
+  );
 }

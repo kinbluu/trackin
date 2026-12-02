@@ -1,57 +1,63 @@
-import { useMemo, useState, type CSSProperties } from 'react'
-import { Button, Checkbox, SegmentedControl, Sheet } from 'glisse'
-import { CATEGORY_ITEMS, categoryOf } from '../lib/categories.ts'
-import { dayLabel } from '../lib/month.ts'
-import { idr } from '../lib/money.ts'
-import { actions, useStore } from '../lib/store.ts'
-import { CategoryMark } from '../components/CategoryMark.tsx'
-import { Empty } from '../components/Empty.tsx'
-import { Select } from '../components/Select.tsx'
+import { useMemo, useState, type CSSProperties } from "react";
+import { Button, Checkbox, SegmentedControl, Sheet } from "glisse";
+import { CATEGORY_ITEMS, categoryOf } from "../lib/categories.ts";
+import { dayLabel } from "../lib/month.ts";
+import { idr } from "../lib/money.ts";
+import { actions, useStore } from "../lib/store.ts";
+import { CategoryMark } from "../components/CategoryMark.tsx";
+import { Empty } from "../components/Empty.tsx";
+import { Select } from "../components/Select.tsx";
 
-type Filter = 'all' | 'out' | 'in' | 'internal'
+type Filter = "all" | "out" | "in" | "internal";
 
 const FILTERS: { value: Filter; label: string }[] = [
-  { value: 'all', label: 'Semua' },
-  { value: 'out', label: 'Keluar' },
-  { value: 'in', label: 'Masuk' },
-  { value: 'internal', label: 'Transfer' },
-]
+  { value: "all", label: "Semua" },
+  { value: "out", label: "Keluar" },
+  { value: "in", label: "Masuk" },
+  { value: "internal", label: "Transfer" },
+];
 
 const DIRECTIONS = [
-  { value: 'out', label: 'Keluar' },
-  { value: 'in', label: 'Masuk' },
-]
+  { value: "out", label: "Keluar" },
+  { value: "in", label: "Masuk" },
+];
 
 // Four segments are 84px each by default, wider than a phone. They share the width.
-const FIT_ROW = { '--lg-tab-width': 'min(84px, calc((100vw - 32px) / 4))' } as CSSProperties
+const FIT_ROW = {
+  "--lg-tab-width": "min(84px, calc((100vw - 32px) / 4))",
+} as CSSProperties;
 
 export default function Ledger({ focusId }: { focusId: string | null }) {
-  const { tx } = useStore()
-  const [filter, setFilter] = useState<Filter>('all')
-  const [selected, setSelected] = useState<string | null>(focusId)
+  const { tx } = useStore();
+  const [filter, setFilter] = useState<Filter>("all");
+  const [selected, setSelected] = useState<string | null>(focusId);
 
   const groups = useMemo(() => {
     const filtered = tx.filter((item) => {
-      if (filter === 'all') return true
-      if (filter === 'internal') return item.internal
-      if (item.internal) return false
-      return item.direction === filter
-    })
+      if (filter === "all") return true;
+      if (filter === "internal") return item.internal;
+      if (item.internal) return false;
+      return item.direction === filter;
+    });
 
     const sorted = [...filtered].sort((a, b) =>
-      a.date === b.date ? b.createdAt - a.createdAt : b.date.localeCompare(a.date),
-    )
+      a.date === b.date
+        ? b.createdAt - a.createdAt
+        : b.date.localeCompare(a.date),
+    );
 
-    const map = new Map<string, typeof sorted>()
+    const map = new Map<string, typeof sorted>();
     for (const item of sorted) {
-      const list = map.get(item.date) ?? []
-      list.push(item)
-      map.set(item.date, list)
+      const list = map.get(item.date) ?? [];
+      list.push(item);
+      map.set(item.date, list);
     }
-    return [...map.entries()]
-  }, [tx, filter])
+    return [...map.entries()];
+  }, [tx, filter]);
 
-  const active = selected ? tx.find((item) => item.id === selected) ?? null : null
+  const active = selected
+    ? (tx.find((item) => item.id === selected) ?? null)
+    : null;
 
   return (
     <div className="screen">
@@ -66,49 +72,67 @@ export default function Ledger({ focusId }: { focusId: string | null }) {
       />
 
       {groups.length === 0 && (
-        <Empty title="Belum ada transaksi" hint="Impor notifikasi dulu, atau catat tunai lewat tombol +." />
+        <Empty
+          title="Belum ada transaksi"
+          hint="Impor notifikasi dulu, atau catat tunai lewat tombol +."
+        />
       )}
 
       {groups.map(([date, items]) => {
-        const dayOut = items.reduce((sum, item) => (item.direction === 'out' && !item.internal ? sum + item.amount : sum), 0)
+        const dayOut = items.reduce(
+          (sum, item) =>
+            item.direction === "out" && !item.internal
+              ? sum + item.amount
+              : sum,
+          0,
+        );
         return (
           <section className="day-group" key={date}>
             <div className="day-head">
               <span>{dayLabel(date)}</span>
-              <span>{dayOut > 0 ? '−' + idr(dayOut) : ''}</span>
+              <span>{dayOut > 0 ? "−" + idr(dayOut) : ""}</span>
             </div>
             <ul className="tx-list">
               {items.map((item) => {
-                const category = categoryOf(item.category)
+                const category = categoryOf(item.category);
                 return (
                   <li key={item.id}>
-                    <button type="button" className="tx-row" onClick={() => setSelected(item.id)}>
+                    <button
+                      type="button"
+                      className="tx-row"
+                      onClick={() => setSelected(item.id)}
+                    >
                       <CategoryMark label={category.label} />
                       <span className="tx-main">
                         <span className="tx-merchant">{item.merchant}</span>
                         <span className="tx-meta">
                           {category.label} · {item.source}
-                          {item.internal ? ' · transfer' : ''}
+                          {item.internal ? " · transfer" : ""}
                         </span>
                       </span>
-                      <span className={'tx-amount ' + (item.direction === 'in' ? 'in' : 'out')}>
-                        {item.direction === 'in' ? '+' : '−'}
+                      <span
+                        className={
+                          "tx-amount " +
+                          (item.direction === "in" ? "in" : "out")
+                        }
+                      >
+                        {item.direction === "in" ? "+" : "−"}
                         {idr(item.amount)}
                       </span>
                     </button>
                   </li>
-                )
+                );
               })}
             </ul>
           </section>
-        )
+        );
       })}
 
       {active && (
         <Sheet
           open
           onOpenChange={(open) => {
-            if (!open) setSelected(null)
+            if (!open) setSelected(null);
           }}
           title="Ubah transaksi"
           closeButton
@@ -126,7 +150,9 @@ export default function Ledger({ focusId }: { focusId: string | null }) {
               aria-labelledby="edit-direction"
               items={DIRECTIONS}
               value={active.direction}
-              onValueChange={(value) => actions.update(active.id, { direction: value as 'out' | 'in' })}
+              onValueChange={(value) =>
+                actions.update(active.id, { direction: value as "out" | "in" })
+              }
               size="lg"
             />
 
@@ -137,16 +163,22 @@ export default function Ledger({ focusId }: { focusId: string | null }) {
               aria-labelledby="edit-category"
               items={CATEGORY_ITEMS}
               value={active.category}
-              onValueChange={(value) => actions.update(active.id, { category: value })}
+              onValueChange={(value) =>
+                actions.update(active.id, { category: value })
+              }
               size="lg"
             />
 
             <label className="switch-row">
               <Checkbox
                 checked={active.internal}
-                onCheckedChange={(checked) => actions.update(active.id, { internal: checked })}
+                onCheckedChange={(checked) =>
+                  actions.update(active.id, { internal: checked })
+                }
               />
-              <span>Transfer antar-akun sendiri (tidak dihitung pengeluaran)</span>
+              <span>
+                Transfer antar-akun sendiri (tidak dihitung pengeluaran)
+              </span>
             </label>
 
             {active.raw && <p className="raw">{active.raw}</p>}
@@ -154,8 +186,8 @@ export default function Ledger({ focusId }: { focusId: string | null }) {
             <Button
               destructive
               onClick={() => {
-                actions.remove(active.id)
-                setSelected(null)
+                actions.remove(active.id);
+                setSelected(null);
               }}
             >
               Hapus transaksi
@@ -164,5 +196,5 @@ export default function Ledger({ focusId }: { focusId: string | null }) {
         </Sheet>
       )}
     </div>
-  )
+  );
 }

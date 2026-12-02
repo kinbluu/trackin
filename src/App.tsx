@@ -1,50 +1,63 @@
-import { useState, type CSSProperties } from 'react'
-import { Button, ScrollArea, TabBar, Toolbar, ToolbarTitle, type TabBarItem } from 'glisse'
-import Budget from './screens/Budget.tsx'
-import Home from './screens/Home.tsx'
-import Import from './screens/Import.tsx'
-import Ledger from './screens/Ledger.tsx'
-import QuickAdd from './screens/QuickAdd.tsx'
-import { Icon } from './components/Icon.tsx'
+import { useState, type CSSProperties } from "react";
+import {
+  Button,
+  ScrollArea,
+  TabBar,
+  Toolbar,
+  ToolbarTitle,
+  type TabBarItem,
+} from "glisse";
+import Budget from "./screens/Budget.tsx";
+import Home from "./screens/Home.tsx";
+import Import from "./screens/Import.tsx";
+import Ledger from "./screens/Ledger.tsx";
+import QuickAdd from "./screens/QuickAdd.tsx";
+import { Icon } from "./components/Icon.tsx";
 
-type Tab = 'home' | 'ledger' | 'budget' | 'import'
-type Theme = 'light' | 'dark'
+type Tab = "home" | "ledger" | "budget" | "import";
+type Theme = "light" | "dark";
 
 const NAV_START: TabBarItem[] = [
-  { value: 'home', label: 'Ringkasan', icon: <Icon name="home" /> },
-  { value: 'ledger', label: 'Transaksi', icon: <Icon name="ledger" /> },
-]
+  { value: "home", label: "Ringkasan", icon: <Icon name="home" /> },
+  { value: "ledger", label: "Transaksi", icon: <Icon name="ledger" /> },
+];
 
 const NAV_END: TabBarItem[] = [
-  { value: 'budget', label: 'Anggaran', icon: <Icon name="budget" /> },
-  { value: 'import', label: 'Impor', icon: <Icon name="import" /> },
-]
+  { value: "budget", label: "Anggaran", icon: <Icon name="budget" /> },
+  { value: "import", label: "Impor", icon: <Icon name="import" /> },
+];
 
 // The two bars and the button between them share the row: 24px of foot
 // padding, 16px of bar padding, the 44px button and 12px of gap.
-const NAV_WIDTH = { '--lg-tab-width': 'min(72px, calc((100vw - 100px) / 4))' } as CSSProperties
+const NAV_WIDTH = {
+  "--lg-tab-width": "min(72px, calc((100vw - 100px) / 4))",
+} as CSSProperties;
 
-const THEME_COLOUR = { light: '#f7f6f2', dark: '#0a0e14' }
+const THEME_COLOUR = { light: "#f7f6f2", dark: "#0a0e14" };
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>('home')
-  const [quickAdd, setQuickAdd] = useState(false)
-  const [focusTx, setFocusTx] = useState<string | null>(null)
-  const [theme, setTheme] = useState<Theme>(() => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'))
+  const [tab, setTab] = useState<Tab>("home");
+  const [quickAdd, setQuickAdd] = useState(false);
+  const [focusTx, setFocusTx] = useState<string | null>(null);
+  const [theme, setTheme] = useState<Theme>(() =>
+    document.documentElement.dataset.theme === "light" ? "light" : "dark",
+  );
 
   function selectTab(value: string) {
-    setTab(value as Tab)
-    setFocusTx(null)
+    setTab(value as Tab);
+    setFocusTx(null);
   }
 
   function toggleTheme() {
-    const next: Theme = theme === 'dark' ? 'light' : 'dark'
-    document.documentElement.dataset.theme = next
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOUR[next])
+    const next: Theme = theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", THEME_COLOUR[next]);
     try {
-      localStorage.setItem('trackin.theme', next)
+      localStorage.setItem("trackin.theme", next);
     } catch {}
-    setTheme(next)
+    setTheme(next);
   }
 
   return (
@@ -53,33 +66,47 @@ export default function App() {
         <Toolbar
           aria-label="trackin"
           items={[
-            <ToolbarTitle key="title" title="trackin" subtitle="uang pribadi" />,
-            'spacer',
+            <ToolbarTitle
+              key="title"
+              title="trackin"
+              subtitle="uang pribadi"
+            />,
+            "spacer",
             <Button
               key="theme"
               className="tap"
-              icon={<Icon name={theme === 'dark' ? 'sun' : 'moon'} />}
-              aria-label={theme === 'dark' ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'}
+              icon={<Icon name={theme === "dark" ? "sun" : "moon"} />}
+              aria-label={
+                theme === "dark"
+                  ? "Ganti ke tema terang"
+                  : "Ganti ke tema gelap"
+              }
               onClick={toggleTheme}
             />,
           ]}
         />
       </header>
 
-      <ScrollArea className="app-scroll" bar="var(--bar-h)" foot="var(--foot-h)">
+      <ScrollArea
+        className="app-scroll"
+        bar="var(--bar-h)"
+        foot="var(--foot-h)"
+      >
         <main className="flex flex-col gap-4 p-4" data-glisse-backdrop="">
-          {tab === 'home' && (
+          {tab === "home" && (
             <Home
-              onGoImport={() => setTab('import')}
+              onGoImport={() => setTab("import")}
               onOpenTx={(id) => {
-                setFocusTx(id)
-                setTab('ledger')
+                setFocusTx(id);
+                setTab("ledger");
               }}
             />
           )}
-          {tab === 'ledger' && <Ledger key={focusTx ?? 'all'} focusId={focusTx} />}
-          {tab === 'budget' && <Budget />}
-          {tab === 'import' && <Import />}
+          {tab === "ledger" && (
+            <Ledger key={focusTx ?? "all"} focusId={focusTx} />
+          )}
+          {tab === "budget" && <Budget />}
+          {tab === "import" && <Import />}
         </main>
       </ScrollArea>
 
@@ -109,5 +136,5 @@ export default function App() {
 
       {quickAdd && <QuickAdd onClose={() => setQuickAdd(false)} />}
     </div>
-  )
+  );
 }

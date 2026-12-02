@@ -1,8 +1,8 @@
 # trackin — catatan uang otomatis dari email
 
-* **Author:** kinbluu
-* **Date:** 2026-12-02
-* **Status:** jawaban pemilik sudah masuk; spesifikasi disesuaikan. Goldfish review belum dijalankan.
+- **Author:** kinbluu
+- **Date:** 2026-12-02
+- **Status:** jawaban pemilik sudah masuk; spesifikasi disesuaikan. Goldfish review belum dijalankan.
 
 ## Overview
 
@@ -35,26 +35,26 @@ Aplikasi pribadi untuk satu pemakai: pemiliknya. Masalahnya bukan "tidak punya a
 
 **In-scope:**
 
-* Impor dari teks tempelan dan dari Gmail (read-only, kueri bisa diatur).
-* Sumber transaksi dinamis: 20 sumber bawaan, kata kunci sendiri bisa ditambah.
-* Pengenalan transfer antar-akun: kata kunci rekening sendiri, pencocokan pasangan, pengecualian dari total.
-* Insight pengeluaran: tempo vs bulan lalu, perkiraan akhir bulan, porsi sekunder, anggaran yang cepat habis.
-* Penyimpanan perangkat + Supabase (opsional, login email).
-* Anggaran per kategori, ledger yang bisa diubah, input tunai tiga ketukan, ekspor JSON.
-* PWA mobile-first, jalan offline setelah dibuka sekali.
+- Impor dari teks tempelan dan dari Gmail (read-only, kueri bisa diatur).
+- Sumber transaksi dinamis: 20 sumber bawaan, kata kunci sendiri bisa ditambah.
+- Pengenalan transfer antar-akun: kata kunci rekening sendiri, pencocokan pasangan, pengecualian dari total.
+- Insight pengeluaran: tempo vs bulan lalu, perkiraan akhir bulan, porsi sekunder, anggaran yang cepat habis.
+- Penyimpanan perangkat + Supabase (opsional, login email).
+- Anggaran per kategori, ledger yang bisa diubah, input tunai tiga ketukan, ekspor JSON.
+- PWA mobile-first, jalan offline setelah dibuka sekali.
 
 **Out-of-scope:**
 
-* Multi-user, berbagi data, keluarga.
-* Rekonsiliasi rekening koran (PDF), OCR struk, screenshot.
-* Utang, investasi, aset, perencanaan pensiun.
-* Nasihat keuangan otomatis.
+- Multi-user, berbagi data, keluarga.
+- Rekonsiliasi rekening koran (PDF), OCR struk, screenshot.
+- Utang, investasi, aset, perencanaan pensiun.
+- Nasihat keuangan otomatis.
 
 ## Alternatives Weighed
 
-* **Akses Gmail lewat server (OAuth code + client secret).** Ditolak: butuh hosting dan menyimpan rahasia klien untuk satu pengguna. Dipakai model token Google Identity Services di browser, tanpa rahasia klien.
-* **Hanya Supabase tanpa mode lokal.** Ditolak: aplikasi mati saat offline atau saat kunci salah. Sekarang lokal dulu, sinkron menyusul.
-* **Deteksi transfer pakai aturan nominal saja.** Ditolak: gaji masuk dan pembelian besar bisa punya nominal sama. Pencocokan butuh arah berlawanan, jarak tanggal, dan kata kunci.
+- **Akses Gmail lewat server (OAuth code + client secret).** Ditolak: butuh hosting dan menyimpan rahasia klien untuk satu pengguna. Dipakai model token Google Identity Services di browser, tanpa rahasia klien.
+- **Hanya Supabase tanpa mode lokal.** Ditolak: aplikasi mati saat offline atau saat kunci salah. Sekarang lokal dulu, sinkron menyusul.
+- **Deteksi transfer pakai aturan nominal saja.** Ditolak: gaji masuk dan pembelian besar bisa punya nominal sama. Pencocokan butuh arah berlawanan, jarak tanggal, dan kata kunci.
 
 ## Key Decisions & Staging
 
@@ -66,6 +66,6 @@ Aplikasi pribadi untuk satu pemakai: pemiliknya. Masalahnya bukan "tidak punya a
 
 ## Masih terbuka
 
-* Apakah notifikasi Mandiri yang masuk ke Gmail berbentuk teks penuh atau HTML berat (mempengaruhi hasil ekstraksi).
-* Apakah perlu kategori kustom (sekarang tujuh kategori tetap).
-* Apakah Supabase dipakai dari satu akun saja atau perlu akun cadangan.
+- Apakah notifikasi Mandiri yang masuk ke Gmail berbentuk teks penuh atau HTML berat (mempengaruhi hasil ekstraksi).
+- Apakah perlu kategori kustom (sekarang tujuh kategori tetap).
+- Apakah Supabase dipakai dari satu akun saja atau perlu akun cadangan.

@@ -1,59 +1,78 @@
-import { useMemo, useState } from 'react'
-import { Button, Checkbox, Dialog } from 'glisse'
-import { Textarea } from '@ui-sdk/react/textarea'
-import { CATEGORY_ITEMS, categoryOf } from '../lib/categories.ts'
-import { connectGmail, fetchNotificationTexts, gmailConfigured, gmailConnected } from '../lib/gmail.ts'
-import { idr } from '../lib/money.ts'
-import { dedupeKey, parseEmails, type Candidate } from '../lib/parse.ts'
-import { SOURCE_ITEMS, sourceLabel } from '../lib/sources.ts'
-import { actions, exportJson, useStore } from '../lib/store.ts'
-import { getStatus, signIn, signOut, supabaseConfigured, subscribeStatus, pull, push } from '../lib/sync.ts'
-import { useSyncExternalStore } from 'react'
-import { Card } from '../components/Card.tsx'
-import { Field, FieldLabel } from '../components/Field.tsx'
-import { Input } from '../components/Input.tsx'
-import { SectionTitle } from '../components/SectionTitle.tsx'
-import { Select } from '../components/Select.tsx'
+import { useMemo, useState } from "react";
+import { Button, Checkbox, Dialog } from "glisse";
+import { Textarea } from "@ui-sdk/react/textarea";
+import { CATEGORY_ITEMS, categoryOf } from "../lib/categories.ts";
+import {
+  connectGmail,
+  fetchNotificationTexts,
+  gmailConfigured,
+  gmailConnected,
+} from "../lib/gmail.ts";
+import { idr } from "../lib/money.ts";
+import { dedupeKey, parseEmails, type Candidate } from "../lib/parse.ts";
+import { SOURCE_ITEMS, sourceLabel } from "../lib/sources.ts";
+import { actions, exportJson, useStore } from "../lib/store.ts";
+import {
+  getStatus,
+  signIn,
+  signOut,
+  supabaseConfigured,
+  subscribeStatus,
+  pull,
+  push,
+} from "../lib/sync.ts";
+import { useSyncExternalStore } from "react";
+import { Card } from "../components/Card.tsx";
+import { Field, FieldLabel } from "../components/Field.tsx";
+import { Input } from "../components/Input.tsx";
+import { SectionTitle } from "../components/SectionTitle.tsx";
+import { Select } from "../components/Select.tsx";
 
-type Draft = Candidate & { checked: boolean }
+type Draft = Candidate & { checked: boolean };
 
-const SAMPLE = 'BCA: Transaksi Debit Rp48.500,00 tgl 01/12 di INDOMARET CABANG DAGO. Saldo Rp1.204.500'
+const SAMPLE =
+  "BCA: Transaksi Debit Rp48.500,00 tgl 01/12 di INDOMARET CABANG DAGO. Saldo Rp1.204.500";
 
 export default function Import() {
-  const { tx, settings } = useStore()
-  const [text, setText] = useState('')
-  const [drafts, setDrafts] = useState<Draft[] | null>(null)
-  const [skipped, setSkipped] = useState<string[]>([])
-  const [saved, setSaved] = useState(0)
-  const [gmailBusy, setGmailBusy] = useState(false)
-  const [gmailNote, setGmailNote] = useState('')
-  const [keyword, setKeyword] = useState('')
-  const [keywordSource, setKeywordSource] = useState('mandiri')
-  const [email, setEmail] = useState('')
-  const [confirmReset, setConfirmReset] = useState(false)
-  const sync = useSyncExternalStore(subscribeStatus, getStatus, getStatus)
+  const { tx, settings } = useStore();
+  const [text, setText] = useState("");
+  const [drafts, setDrafts] = useState<Draft[] | null>(null);
+  const [skipped, setSkipped] = useState<string[]>([]);
+  const [saved, setSaved] = useState(0);
+  const [gmailBusy, setGmailBusy] = useState(false);
+  const [gmailNote, setGmailNote] = useState("");
+  const [keyword, setKeyword] = useState("");
+  const [keywordSource, setKeywordSource] = useState("mandiri");
+  const [email, setEmail] = useState("");
+  const [confirmReset, setConfirmReset] = useState(false);
+  const sync = useSyncExternalStore(subscribeStatus, getStatus, getStatus);
 
   const existing = useMemo(() => {
-    const keys = new Set<string>()
-    for (const item of tx) keys.add(dedupeKey(item.date, item.amount, item.direction, item.merchant))
-    return keys
-  }, [tx])
+    const keys = new Set<string>();
+    for (const item of tx)
+      keys.add(
+        dedupeKey(item.date, item.amount, item.direction, item.merchant),
+      );
+    return keys;
+  }, [tx]);
 
   function stage(input: string) {
-    const result = parseEmails(input, { customSources: settings.sourceKeywords })
+    const result = parseEmails(input, {
+      customSources: settings.sourceKeywords,
+    });
     setDrafts(
       result.items.map((item) => ({
         ...item,
         checked: !existing.has(item.key),
       })),
-    )
-    setSkipped(result.skipped)
-    setSaved(0)
+    );
+    setSkipped(result.skipped);
+    setSaved(0);
   }
 
   function handleSave() {
-    if (!drafts) return
-    const checked = drafts.filter((draft) => draft.checked)
+    if (!drafts) return;
+    const checked = drafts.filter((draft) => draft.checked);
     const items = checked.map((draft) => ({
       date: draft.date,
       amount: draft.amount,
@@ -64,45 +83,52 @@ export default function Import() {
       source: draft.source,
       raw: draft.raw,
       pairId: draft.pairId,
-    }))
-    const count = actions.add(items)
-    setSaved(count)
-    setDrafts(null)
-    setText('')
+    }));
+    const count = actions.add(items);
+    setSaved(count);
+    setDrafts(null);
+    setText("");
   }
 
   async function handleGmail() {
-    setGmailBusy(true)
-    setGmailNote('')
+    setGmailBusy(true);
+    setGmailNote("");
     try {
-      if (!gmailConnected()) await connectGmail()
-      const texts = await fetchNotificationTexts(settings.gmailQuery)
+      if (!gmailConnected()) await connectGmail();
+      const texts = await fetchNotificationTexts(settings.gmailQuery);
       if (texts.length === 0) {
-        setGmailNote('Tidak ada email yang cocok dengan kueri itu. Longgarkan kata kuncinya.')
+        setGmailNote(
+          "Tidak ada email yang cocok dengan kueri itu. Longgarkan kata kuncinya.",
+        );
       } else {
-        stage(texts.join('\n\n'))
-        setGmailNote(texts.length + ' email ditarik. Periksa pratinjau di bawah.')
+        stage(texts.join("\n\n"));
+        setGmailNote(
+          texts.length + " email ditarik. Periksa pratinjau di bawah.",
+        );
       }
     } catch (error) {
-      setGmailNote(error instanceof Error ? error.message : String(error))
+      setGmailNote(error instanceof Error ? error.message : String(error));
     } finally {
-      setGmailBusy(false)
+      setGmailBusy(false);
     }
   }
 
   function download() {
-    const blob = new Blob([exportJson()], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'trackin-' + new Date().toISOString().slice(0, 10) + '.json'
-    link.click()
-    URL.revokeObjectURL(url)
+    const blob = new Blob([exportJson()], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download =
+      "trackin-" + new Date().toISOString().slice(0, 10) + ".json";
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
-  const checkedCount = drafts ? drafts.filter((draft) => draft.checked).length : 0
-  const internalCount = tx.filter((item) => item.internal).length
-  const rules = Object.entries(settings.sourceKeywords)
+  const checkedCount = drafts
+    ? drafts.filter((draft) => draft.checked).length
+    : 0;
+  const internalCount = tx.filter((item) => item.internal).length;
+  const rules = Object.entries(settings.sourceKeywords);
 
   return (
     <div className="screen">
@@ -111,7 +137,8 @@ export default function Import() {
       <Card>
         <SectionTitle>Tempel notifikasi</SectionTitle>
         <p className="footnote">
-          Buka email atau SMS transaksi, salin isinya, tempel di sini. Satu pesan per baris atau satu email lengkap, dua-duanya bisa.
+          Buka email atau SMS transaksi, salin isinya, tempel di sini. Satu
+          pesan per baris atau satu email lengkap, dua-duanya bisa.
         </p>
         <Field>
           <FieldLabel>Teks notifikasi</FieldLabel>
@@ -126,37 +153,57 @@ export default function Import() {
         </Field>
         <div className="row-actions">
           <Button onClick={() => setText(SAMPLE)}>Isi contoh</Button>
-          <Button variant="filled" onClick={() => stage(text)} disabled={text.trim().length < 4}>
+          <Button
+            variant="filled"
+            onClick={() => stage(text)}
+            disabled={text.trim().length < 4}
+          >
             Urai
           </Button>
         </div>
-        {saved > 0 && <p className="footnote ok-text">{saved} transaksi tersimpan.</p>}
+        {saved > 0 && (
+          <p className="footnote ok-text">{saved} transaksi tersimpan.</p>
+        )}
       </Card>
 
       <Card>
         <SectionTitle>Gmail</SectionTitle>
         {!gmailConfigured() ? (
           <p className="footnote">
-            Belum ada Client ID. Buat OAuth client tipe Web application di Google Cloud Console, lalu isi
-            VITE_GOOGLE_CLIENT_ID di .env.local. Cakupan yang diminta hanya gmail.readonly.
+            Belum ada Client ID. Buat OAuth client tipe Web application di
+            Google Cloud Console, lalu isi VITE_GOOGLE_CLIENT_ID di .env.local.
+            Cakupan yang diminta hanya gmail.readonly.
           </p>
         ) : (
           <>
             <p className="footnote">
-              Menarik email dengan kueri di bawah, hanya baca. Token akses berlaku sekitar satu jam.
+              Menarik email dengan kueri di bawah, hanya baca. Token akses
+              berlaku sekitar satu jam.
             </p>
             <Field>
               <FieldLabel>Kueri</FieldLabel>
               <Input
                 value={settings.gmailQuery}
-                onValueChange={(value) => actions.setSettings({ gmailQuery: value })}
+                onValueChange={(value) =>
+                  actions.setSettings({ gmailQuery: value })
+                }
               />
             </Field>
             <div className="row-actions">
-              <Button onClick={() => { void connectGmail().catch((error: unknown) => setGmailNote(String(error))) }}>
-                {gmailConnected() ? 'Hubungkan ulang' : 'Hubungkan'}
+              <Button
+                onClick={() => {
+                  void connectGmail().catch((error: unknown) =>
+                    setGmailNote(String(error)),
+                  );
+                }}
+              >
+                {gmailConnected() ? "Hubungkan ulang" : "Hubungkan"}
               </Button>
-              <Button variant="filled" loading={gmailBusy} onClick={() => void handleGmail()}>
+              <Button
+                variant="filled"
+                loading={gmailBusy}
+                onClick={() => void handleGmail()}
+              >
                 Tarik & urai
               </Button>
             </div>
@@ -166,34 +213,52 @@ export default function Import() {
       </Card>
 
       <Card>
-        <SectionTitle action={<span className="footnote">{internalCount} transfer dikenali</span>}>Rekening sendiri</SectionTitle>
+        <SectionTitle
+          action={
+            <span className="footnote">{internalCount} transfer dikenali</span>
+          }
+        >
+          Rekening sendiri
+        </SectionTitle>
         <p className="footnote">
-          Isi kata kunci yang menandai rekening atau dompet milikmu (nama pemilik, nomor, nama dompet). Dipakai untuk menandai pindah dana antar-akun supaya tidak dihitung dua kali.
+          Isi kata kunci yang menandai rekening atau dompet milikmu (nama
+          pemilik, nomor, nama dompet). Dipakai untuk menandai pindah dana
+          antar-akun supaya tidak dihitung dua kali.
         </p>
         <Field>
           <FieldLabel>Kata kunci rekening</FieldLabel>
           <Input
-            defaultValue={settings.ownAccounts.join(', ')}
+            defaultValue={settings.ownAccounts.join(", ")}
             onBlur={(event) =>
               actions.setSettings({
-                ownAccounts: event.target.value.split(',').map((value) => value.trim()).filter(Boolean),
+                ownAccounts: event.target.value
+                  .split(",")
+                  .map((value) => value.trim())
+                  .filter(Boolean),
               })
             }
             placeholder="misal: kinbluu, 1234567890, gopay saya"
           />
         </Field>
-        <Button onClick={() => actions.pairAll()}>Deteksi transfer antar-akun</Button>
+        <Button onClick={() => actions.pairAll()}>
+          Deteksi transfer antar-akun
+        </Button>
       </Card>
 
       <Card>
         <SectionTitle>Aturan sumber</SectionTitle>
         <p className="footnote">
-          Pengirim yang tidak dikenali otomatis masuk "Lainnya". Tambahkan kata kunci khas bank atau dompetmu di sini.
+          Pengirim yang tidak dikenali otomatis masuk "Lainnya". Tambahkan kata
+          kunci khas bank atau dompetmu di sini.
         </p>
         <div className="rule-row">
           <Field>
             <FieldLabel>Kata kunci</FieldLabel>
-            <Input value={keyword} onValueChange={setKeyword} placeholder="misal: livin" />
+            <Input
+              value={keyword}
+              onValueChange={setKeyword}
+              placeholder="misal: livin"
+            />
           </Field>
           <div className="field">
             <label className="label" htmlFor="rule-source">
@@ -211,9 +276,12 @@ export default function Import() {
           disabled={keyword.trim().length < 2}
           onClick={() => {
             actions.setSettings({
-              sourceKeywords: { ...settings.sourceKeywords, [keyword.trim().toLowerCase()]: keywordSource },
-            })
-            setKeyword('')
+              sourceKeywords: {
+                ...settings.sourceKeywords,
+                [keyword.trim().toLowerCase()]: keywordSource,
+              },
+            });
+            setKeyword("");
           }}
         >
           Tambah aturan
@@ -229,9 +297,9 @@ export default function Import() {
                   className="tap"
                   size="sm"
                   onClick={() => {
-                    const next = { ...settings.sourceKeywords }
-                    delete next[rule]
-                    actions.setSettings({ sourceKeywords: next })
+                    const next = { ...settings.sourceKeywords };
+                    delete next[rule];
+                    actions.setSettings({ sourceKeywords: next });
                   }}
                 >
                   hapus
@@ -244,7 +312,11 @@ export default function Import() {
 
       {drafts && drafts.length > 0 && (
         <Card>
-          <SectionTitle action={<span className="footnote">{checkedCount} dipilih</span>}>Pratinjau</SectionTitle>
+          <SectionTitle
+            action={<span className="footnote">{checkedCount} dipilih</span>}
+          >
+            Pratinjau
+          </SectionTitle>
           <ul className="preview-list">
             {drafts.map((draft, index) => (
               <li key={draft.key + index}>
@@ -252,41 +324,54 @@ export default function Import() {
                   <Checkbox
                     checked={draft.checked}
                     onCheckedChange={(checked) => {
-                      const next = [...drafts]
-                      next[index] = { ...draft, checked }
-                      setDrafts(next)
+                      const next = [...drafts];
+                      next[index] = { ...draft, checked };
+                      setDrafts(next);
                     }}
                   />
                   <span className="tx-main">
                     <span className="tx-merchant">
                       {draft.merchant}
-                      {existing.has(draft.key) && <span className="pill warn">duplikat</span>}
+                      {existing.has(draft.key) && (
+                        <span className="pill warn">duplikat</span>
+                      )}
                     </span>
                     <span className="tx-meta">
                       {draft.date} · {sourceLabel(draft.source)}
-                      {draft.internal ? ' · transfer' : ''}
+                      {draft.internal ? " · transfer" : ""}
                     </span>
                   </span>
-                  <span className={'tx-amount ' + (draft.direction === 'in' ? 'in' : 'out')}>
-                    {draft.direction === 'in' ? '+' : '−'}
+                  <span
+                    className={
+                      "tx-amount " + (draft.direction === "in" ? "in" : "out")
+                    }
+                  >
+                    {draft.direction === "in" ? "+" : "−"}
                     {idr(draft.amount)}
                   </span>
                 </label>
                 <Select
-                  aria-label={'Kategori untuk ' + draft.merchant}
+                  aria-label={"Kategori untuk " + draft.merchant}
                   items={CATEGORY_ITEMS}
                   value={draft.category}
                   onValueChange={(value) => {
-                    const next = [...drafts]
-                    next[index] = { ...draft, category: value }
-                    setDrafts(next)
+                    const next = [...drafts];
+                    next[index] = { ...draft, category: value };
+                    setDrafts(next);
                   }}
                 />
-                <p className="footnote">{categoryOf(draft.category).label} terpilih otomatis dari teks.</p>
+                <p className="footnote">
+                  {categoryOf(draft.category).label} terpilih otomatis dari
+                  teks.
+                </p>
               </li>
             ))}
           </ul>
-          <Button variant="filled" onClick={handleSave} disabled={checkedCount === 0}>
+          <Button
+            variant="filled"
+            onClick={handleSave}
+            disabled={checkedCount === 0}
+          >
             Simpan {checkedCount} transaksi
           </Button>
         </Card>
@@ -295,14 +380,17 @@ export default function Import() {
       {drafts && drafts.length === 0 && (
         <Card>
           <p className="footnote">
-            Tidak ada nominal yang terbaca. Pastikan teksnya memuat jumlah uang, misal "Rp48.500" atau "48rb".
+            Tidak ada nominal yang terbaca. Pastikan teksnya memuat jumlah uang,
+            misal "Rp48.500" atau "48rb".
           </p>
         </Card>
       )}
 
       {skipped.length > 0 && (
         <Card>
-          <p className="footnote">{skipped.length} potongan tanpa nominal dilewati:</p>
+          <p className="footnote">
+            {skipped.length} potongan tanpa nominal dilewati:
+          </p>
           <ul className="skip-list">
             {skipped.slice(0, 3).map((item, index) => (
               <li key={index}>{item}</li>
@@ -315,8 +403,9 @@ export default function Import() {
         <SectionTitle>Sinkron Supabase</SectionTitle>
         {!supabaseConfigured() ? (
           <p className="footnote">
-            Belum diset. Isi VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY di .env.local, jalankan supabase/schema.sql
-            di project Supabase, lalu muat ulang aplikasi.
+            Belum diset. Isi VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY di
+            .env.local, jalankan supabase/schema.sql di project Supabase, lalu
+            muat ulang aplikasi.
           </p>
         ) : (
           <>
@@ -324,7 +413,10 @@ export default function Import() {
               <>
                 <p className="footnote">
                   Masuk sebagai {sync.email} · {sync.message}
-                  {sync.lastSync ? ' · terakhir ' + new Date(sync.lastSync).toLocaleTimeString('id-ID') : ''}
+                  {sync.lastSync
+                    ? " · terakhir " +
+                      new Date(sync.lastSync).toLocaleTimeString("id-ID")
+                    : ""}
                 </p>
                 <div className="row-actions">
                   <Button onClick={() => void pull()}>Tarik sekarang</Button>
@@ -334,16 +426,22 @@ export default function Import() {
               </>
             ) : (
               <>
-                <p className="footnote">Masuk dengan email, tautan ajaib dikirim ke kotak masukmu.</p>
+                <p className="footnote">
+                  Masuk dengan email, tautan ajaib dikirim ke kotak masukmu.
+                </p>
                 <Field>
                   <FieldLabel>Email</FieldLabel>
-                  <Input value={email} onValueChange={setEmail} placeholder="email" />
+                  <Input
+                    value={email}
+                    onValueChange={setEmail}
+                    placeholder="email"
+                  />
                 </Field>
                 <Button
                   variant="filled"
                   loading={sync.busy}
                   onClick={() => void signIn(email)}
-                  disabled={!email.includes('@')}
+                  disabled={!email.includes("@")}
                 >
                   Kirim tautan masuk
                 </Button>
@@ -359,12 +457,15 @@ export default function Import() {
         <label className="switch-row">
           <Checkbox
             checked={settings.countInternal}
-            onCheckedChange={(checked) => actions.setSettings({ countInternal: checked })}
+            onCheckedChange={(checked) =>
+              actions.setSettings({ countInternal: checked })
+            }
           />
           <span>Hitung transfer antar-akun sebagai pengeluaran</span>
         </label>
         <p className="footnote">
-          Matikan (default) supaya top-up saldo, tarik tunai, dan bayar kartu kredit tidak dihitung dua kali.
+          Matikan (default) supaya top-up saldo, tarik tunai, dan bayar kartu
+          kredit tidak dihitung dua kali.
         </p>
         <div className="row-actions">
           <Button onClick={download}>Ekspor JSON</Button>
@@ -373,8 +474,10 @@ export default function Import() {
           </Button>
         </div>
         <p className="footnote">
-          Data tersimpan di perangkat ini dan, kalau Supabase aktif, di project Supabase-mu. Pasang ke home screen
-          (Safari: Bagikan → Tambah ke Layar Utama, Chrome: menu → Instal aplikasi) supaya tidak hilang saat tab ditutup.
+          Data tersimpan di perangkat ini dan, kalau Supabase aktif, di project
+          Supabase-mu. Pasang ke home screen (Safari: Bagikan → Tambah ke Layar
+          Utama, Chrome: menu → Instal aplikasi) supaya tidak hilang saat tab
+          ditutup.
         </p>
       </Card>
 
@@ -389,8 +492,8 @@ export default function Import() {
             <Button
               destructive
               onClick={() => {
-                actions.reset()
-                setConfirmReset(false)
+                actions.reset();
+                setConfirmReset(false);
               }}
             >
               Hapus semua
@@ -399,5 +502,5 @@ export default function Import() {
         }
       />
     </div>
-  )
+  );
 }

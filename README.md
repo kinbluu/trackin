@@ -11,15 +11,15 @@ Pencatat uang pribadi yang membaca notifikasi transaksi, bukan menuntut kamu men
 
 ## Yang sudah ada
 
-* **Impor Gmail** — tarik email notifikasi dengan kueri yang bisa diatur, cakupan gmail.readonly, token berumur pendek di browser.
-* **Impor tempel** — untuk notifikasi SMS, WhatsApp, atau email yang malas dihubungkan.
-* **Pengurai** — nominal (Rp, rb, jt), arah masuk/keluar, merchant, tanggal, arah, sumber. Sumber dinamis: Mandiri, BCA, BRI, BNI, Permata, CIMB, Jago, SeaBank, Jenius, BTPN, GoPay, OVO, DANA, ShopeePay, LinkAja, AstraPay, kartu kredit, QRIS, plus aturan kata kunci buatan sendiri.
-* **Transfer antar-akun** — kata kunci rekening sendiri plus pencocokan pasangan (nominal sama, arah berlawanan, satu hari), supaya top up dan tarik tunai tidak dihitung dua kali.
-* **Insight** — tempo belanja dibanding bulan lalu, perkiraan akhir bulan, porsi uang ke kategori sekunder, anggaran yang habis lebih cepat dari kalender.
-* **Ringkasan, Anggaran, Transaksi** — angka bulanan per kategori, batas per kategori, ledger yang bisa diubah dan dihapus.
-* **Input tiga ketukan** untuk transaksi tunai.
-* **Supabase** — cermin data dengan RLS per pengguna; aplikasi tetap jalan penuh tanpa Supabase.
-* **PWA** — manifest + service worker, bisa dipasang dan dibuka offline.
+- **Impor Gmail** — tarik email notifikasi dengan kueri yang bisa diatur, cakupan gmail.readonly, token berumur pendek di browser.
+- **Impor tempel** — untuk notifikasi SMS, WhatsApp, atau email yang malas dihubungkan.
+- **Pengurai** — nominal (Rp, rb, jt), arah masuk/keluar, merchant, tanggal, arah, sumber. Sumber dinamis: Mandiri, BCA, BRI, BNI, Permata, CIMB, Jago, SeaBank, Jenius, BTPN, GoPay, OVO, DANA, ShopeePay, LinkAja, AstraPay, kartu kredit, QRIS, plus aturan kata kunci buatan sendiri.
+- **Transfer antar-akun** — kata kunci rekening sendiri plus pencocokan pasangan (nominal sama, arah berlawanan, satu hari), supaya top up dan tarik tunai tidak dihitung dua kali.
+- **Insight** — tempo belanja dibanding bulan lalu, perkiraan akhir bulan, porsi uang ke kategori sekunder, anggaran yang habis lebih cepat dari kalender.
+- **Ringkasan, Anggaran, Transaksi** — angka bulanan per kategori, batas per kategori, ledger yang bisa diubah dan dihapus.
+- **Input tiga ketukan** untuk transaksi tunai.
+- **Supabase** — cermin data dengan RLS per pengguna; aplikasi tetap jalan penuh tanpa Supabase.
+- **PWA** — manifest + service worker, bisa dipasang dan dibuka offline.
 
 ## Sambungkan Gmail
 
@@ -50,11 +50,11 @@ Row Level Security aktif: anon key hanya bisa membaca dan menulis baris milik pe
 
 ## Yang belum ada
 
-* Kategori kustom (sekarang tujuh kategori tetap).
-* Rekap mingguan dan ekspor CSV.
-* Penarikan Gmail terjadwal otomatis saat aplikasi dibuka.
+- Kategori kustom (sekarang tujuh kategori tetap).
+- Rekap mingguan dan ekspor CSV.
+- Penarikan Gmail terjadwal otomatis saat aplikasi dibuka.
 
 ## Dokumen
 
-* docs/designs/trackin-mvp.md, spesifikasi MVP.
-* docs/briefs/2026-12-02-trackin-concepts.md, brief konsep dan keputusan.
+- docs/designs/trackin-mvp.md, spesifikasi MVP.
+- docs/briefs/2026-12-02-trackin-concepts.md, brief konsep dan keputusan.
