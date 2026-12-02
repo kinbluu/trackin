@@ -135,12 +135,16 @@ function schedulePush() {
 }
 
 export async function pullThenPush() {
-  await pull();
+  const account = session?.user.id ?? null;
+  const pulled = await pull();
+  // Push menghapus setiap id server yang tidak ada di snapshot lokal, jadi baru
+  // aman kalau tarik berhasil untuk akun yang sama.
+  if (!pulled || !session || session.user.id !== account) return;
   await push();
 }
 
-export async function pull() {
-  if (!session) return;
+export async function pull(): Promise<boolean> {
+  if (!session) return false;
   const supabase = getClient();
   const auth = "Bearer " + session.access_token;
   publish({ busy: true, message: "menarik data" });
@@ -150,14 +154,18 @@ export async function pull() {
     .setHeader("Authorization", auth);
   if (error) {
     publish({ busy: false, message: error.message });
-    return;
+    return false;
   }
   const rows = (data ?? []) as Row[];
-  const { data: stateRow } = await supabase
+  const { data: stateRow, error: stateError } = await supabase
     .from("app_state")
     .select("budgets")
     .setHeader("Authorization", auth)
     .maybeSingle();
+  if (stateError) {
+    publish({ busy: false, message: stateError.message });
+    return false;
+  }
   const budgets = (stateRow?.budgets ?? undefined) as Budgets | undefined;
   actions.restore(rows.map(fromRow), budgets);
   publish({
@@ -165,6 +173,7 @@ export async function pull() {
     message: rows.length + " baris di server",
     lastSync: Date.now(),
   });
+  return true;
 }
 
 let pushing = false;
