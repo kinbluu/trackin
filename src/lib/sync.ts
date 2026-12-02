@@ -124,6 +124,12 @@ let timer: number | undefined;
 function schedulePush() {
   window.clearTimeout(timer);
   timer = window.setTimeout(() => {
+    // push() skips while one is running, so a commit made mid-push would never
+    // reach the mirror: keep the timer armed until the push has finished.
+    if (pushing) {
+      schedulePush();
+      return;
+    }
     void push();
   }, 1200);
 }
@@ -136,8 +142,12 @@ export async function pullThenPush() {
 export async function pull() {
   if (!session) return;
   const supabase = getClient();
+  const auth = "Bearer " + session.access_token;
   publish({ busy: true, message: "menarik data" });
-  const { data, error } = await supabase.from("transactions").select("*");
+  const { data, error } = await supabase
+    .from("transactions")
+    .select("*")
+    .setHeader("Authorization", auth);
   if (error) {
     publish({ busy: false, message: error.message });
     return;
@@ -146,6 +156,7 @@ export async function pull() {
   const { data: stateRow } = await supabase
     .from("app_state")
     .select("budgets")
+    .setHeader("Authorization", auth)
     .maybeSingle();
   const budgets = (stateRow?.budgets ?? undefined) as Budgets | undefined;
   actions.restore(rows.map(fromRow), budgets);
@@ -160,8 +171,10 @@ let pushing = false;
 
 export async function push() {
   if (!session || pushing) return;
-  const userId = session.user.id;
   const supabase = getClient();
+  // Baris tidak membawa pemilik; setiap permintaan dikunci ke sesi asal snapshot,
+  // supaya pergantian akun di tengah kirim tidak menulis data akun lain.
+  const auth = "Bearer " + session.access_token;
   const local = snapshot();
 
   pushing = true;
@@ -169,7 +182,8 @@ export async function push() {
 
   const { data: remoteRows, error: listError } = await supabase
     .from("transactions")
-    .select("id");
+    .select("id")
+    .setHeader("Authorization", auth);
   if (listError) {
     pushing = false;
     publish({ busy: false, message: listError.message });
@@ -191,12 +205,13 @@ export async function push() {
     return;
   }
 
-  const rows = local.tx.map((item) => toRow(item, userId));
+  const rows = local.tx.map(toRow);
 
   if (rows.length > 0) {
     const { error } = await supabase
       .from("transactions")
-      .upsert(rows, { onConflict: "id" });
+      .upsert(rows, { onConflict: "id" })
+      .setHeader("Authorization", auth);
     if (error) {
       pushing = false;
       publish({ busy: false, message: error.message });
@@ -208,29 +223,32 @@ export async function push() {
   const stale = remoteIds.filter((id) => !localIds.has(id));
 
   if (stale.length > 0) {
-    await supabase.from("transactions").delete().in("id", stale);
+    await supabase
+      .from("transactions")
+      .delete()
+      .in("id", stale)
+      .setHeader("Authorization", auth);
   }
 
   await supabase
     .from("app_state")
     .upsert(
       {
-        user_id: userId,
         budgets: local.budgets,
         settings: local.settings,
         updated_at: Date.now(),
       },
       { onConflict: "user_id" },
-    );
+    )
+    .setHeader("Authorization", auth);
 
   pushing = false;
   publish({ busy: false, message: "tersinkron", lastSync: Date.now() });
 }
 
-function toRow(item: Tx, userId: string): Row {
+function toRow(item: Tx): Omit<Row, "user_id"> {
   return {
     id: item.id,
-    user_id: userId,
     date: item.date,
     amount: Math.round(item.amount),
     direction: item.direction,

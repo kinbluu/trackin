@@ -27,10 +27,15 @@ const FIT_ROW = {
   "--lg-tab-width": "min(84px, calc((100vw - 32px) / 4))",
 } as CSSProperties;
 
-export default function Ledger({ focusId }: { focusId: string | null }) {
+export default function Ledger({
+  focusId,
+  onSelect,
+}: {
+  focusId: string | null;
+  onSelect: (id: string | null) => void;
+}) {
   const { tx } = useStore();
   const [filter, setFilter] = useState<Filter>("all");
-  const [selected, setSelected] = useState<string | null>(focusId);
 
   const groups = useMemo(() => {
     const filtered = tx.filter((item) => {
@@ -55,8 +60,8 @@ export default function Ledger({ focusId }: { focusId: string | null }) {
     return [...map.entries()];
   }, [tx, filter]);
 
-  const active = selected
-    ? (tx.find((item) => item.id === selected) ?? null)
+  const active = focusId
+    ? (tx.find((item) => item.id === focusId) ?? null)
     : null;
 
   return (
@@ -102,7 +107,7 @@ export default function Ledger({ focusId }: { focusId: string | null }) {
                     <button
                       type="button"
                       className="tx-row"
-                      onClick={() => setSelected(item.id)}
+                      onClick={() => onSelect(item.id)}
                     >
                       <CategoryMark label={category.label} />
                       <span className="tx-main">
@@ -134,7 +139,7 @@ export default function Ledger({ focusId }: { focusId: string | null }) {
         <Sheet
           open
           onOpenChange={(open) => {
-            if (!open) setSelected(null);
+            if (!open) onSelect(null);
           }}
           title="Ubah transaksi"
           closeButton
@@ -190,7 +195,7 @@ export default function Ledger({ focusId }: { focusId: string | null }) {
               destructive
               onClick={() => {
                 actions.remove(active.id);
-                setSelected(null);
+                onSelect(null);
               }}
             >
               Hapus transaksi

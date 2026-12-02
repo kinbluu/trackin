@@ -4,7 +4,7 @@
 
 create table if not exists public.transactions (
   id uuid primary key,
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   date date not null,
   amount bigint not null,
   direction text not null check (direction in ('in', 'out')),
@@ -29,7 +29,7 @@ create policy "transactions are private" on public.transactions
   with check (auth.uid() = user_id);
 
 create table if not exists public.app_state (
-  user_id uuid primary key references auth.users (id) on delete cascade,
+  user_id uuid primary key default auth.uid() references auth.users (id) on delete cascade,
   budgets jsonb not null default '{}'::jsonb,
   settings jsonb not null default '{}'::jsonb,
   updated_at bigint not null default 0
@@ -42,3 +42,8 @@ create policy "app state is private" on public.app_state
   for all
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+-- Untuk project yang dibuat sebelum user_id punya default: jalankan ulang
+-- berkas ini setelah memperbarui aplikasi supaya database yang mengisi owner.
+alter table public.transactions alter column user_id set default auth.uid();
+alter table public.app_state alter column user_id set default auth.uid();

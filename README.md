@@ -32,12 +32,12 @@ Pencatat uang pribadi yang membaca notifikasi transaksi, bukan menuntut kamu men
 
 5. Muat ulang aplikasi, buka layar Impor, tekan Hubungkan lalu Tarik & urai.
 
-Token akses berlaku sekitar satu jam dan hanya untuk membaca. Tidak ada isi email yang dikirim ke server lain.
+Token akses berlaku sekitar satu jam, hanya untuk membaca, dan tidak disimpan di perangkat ini: setelah memuat ulang, hubungkan lagi.
 
 ## Sambungkan Supabase
 
 1. Buat project di supabase.com.
-2. SQL editor: jalankan isi supabase/schema.sql.
+2. SQL editor: jalankan isi supabase/schema.sql. Project lama: jalankan ulang berkasnya, karena kolom user_id kini diisi database lewat auth.uid().
 3. Settings, API: salin Project URL dan anon key ke .env.local:
 
        VITE_SUPABASE_URL=https://xxxx.supabase.co

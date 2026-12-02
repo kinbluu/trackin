@@ -137,7 +137,7 @@ export default function App() {
             />
           )}
           {tab === "ledger" && (
-            <Ledger key={focusTx ?? "all"} focusId={focusTx} />
+            <Ledger focusId={focusTx} onSelect={setFocusTx} />
           )}
           {tab === "budget" && <Budget />}
           {tab === "import" && <Import />}

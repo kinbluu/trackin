@@ -20,13 +20,12 @@ export function pairTransfers(
 
   const marked = new Map<string, { internal: boolean; pairId?: string }>();
 
-  for (const item of tx) {
-    if (
-      own.length > 0 &&
-      own.some((keyword) => textOf(item).includes(keyword))
-    ) {
-      marked.set(item.id, { internal: true, pairId: item.pairId });
-    }
+  const owned =
+    own.length === 0
+      ? []
+      : tx.filter((item) => matchesOwn(textOf(item), own));
+  for (const item of owned) {
+    marked.set(item.id, { internal: true, pairId: item.pairId });
   }
 
   const outgoing = tx.filter(
@@ -64,12 +63,8 @@ function canPair(out: Tx, incoming: Tx, own: string[]): boolean {
   const outText = textOf(out);
   const inText = textOf(incoming);
 
-  if (own.length > 0) {
-    const ownMatch = own.some(
-      (keyword) => outText.includes(keyword) || inText.includes(keyword),
-    );
-    if (ownMatch) return true;
-  }
+  if (own.length > 0 && (matchesOwn(outText, own) || matchesOwn(inText, own)))
+    return true;
 
   if (TRANSFER_HINT.test(outText) || TRANSFER_HINT.test(inText)) {
     return out.source !== incoming.source;
@@ -77,6 +72,10 @@ function canPair(out: Tx, incoming: Tx, own: string[]): boolean {
 
   if (CASH_HINT.test(outText)) return false;
   return false;
+}
+
+function matchesOwn(text: string, own: string[]): boolean {
+  return own.some((keyword) => text.includes(keyword));
 }
 
 function textOf(item: Tx): string {

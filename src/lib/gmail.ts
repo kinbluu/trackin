@@ -46,17 +46,13 @@ export function gmailConfigured(): boolean {
   return Boolean(CLIENT_ID);
 }
 
+// In memory only: the token lives about an hour anyway, and browser storage
+// would let any script on the page read a credential.
+let cached: StoredToken | null = null;
+
 export function gmailToken(): StoredToken | null {
-  try {
-    const raw = localStorage.getItem(TOKEN_KEY);
-    if (!raw) return null;
-    const token = JSON.parse(raw) as StoredToken;
-    if (!token.accessToken || token.expiresAt < Date.now() + 30_000)
-      return null;
-    return token;
-  } catch {
-    return null;
-  }
+  if (!cached || cached.expiresAt < Date.now() + 30_000) return null;
+  return cached;
 }
 
 export function gmailConnected(): boolean {
@@ -64,7 +60,9 @@ export function gmailConnected(): boolean {
 }
 
 export function disconnectGmail() {
+  // Tokens saved by earlier versions stay behind until they expire otherwise.
   localStorage.removeItem(TOKEN_KEY);
+  cached = null;
 }
 
 export async function connectGmail(): Promise<void> {
@@ -87,11 +85,10 @@ export async function connectGmail(): Promise<void> {
           reject(new Error(response.error ?? "akses ditolak"));
           return;
         }
-        const stored: StoredToken = {
+        cached = {
           accessToken: response.access_token,
           expiresAt: Date.now() + (response.expires_in ?? 3600) * 1000,
         };
-        localStorage.setItem(TOKEN_KEY, JSON.stringify(stored));
         resolve();
       },
     });
@@ -144,22 +141,22 @@ export async function fetchNotificationTexts(
 
   const list = (await listResponse.json()) as { messages?: { id: string }[] };
   const ids = (list.messages ?? []).map((message) => message.id);
-  const texts: string[] = [];
 
-  for (const id of ids) {
-    const messageResponse = await fetch(
-      "https://gmail.googleapis.com/gmail/v1/users/me/messages/" +
-        id +
-        "?format=full",
-      { headers: { Authorization: "Bearer " + token.accessToken } },
-    );
-    if (!messageResponse.ok) continue;
-    const message = (await messageResponse.json()) as Message;
-    const text = extractText(message.payload).trim();
-    if (text) texts.push(text);
-  }
+  const texts = await Promise.all(
+    ids.map(async (id) => {
+      const messageResponse = await fetch(
+        "https://gmail.googleapis.com/gmail/v1/users/me/messages/" +
+          id +
+          "?format=full",
+        { headers: { Authorization: "Bearer " + token.accessToken } },
+      );
+      if (!messageResponse.ok) return "";
+      const message = (await messageResponse.json()) as Message;
+      return extractText(message.payload).trim();
+    }),
+  );
 
-  return texts;
+  return texts.filter(Boolean);
 }
 
 export function extractText(part?: MessagePart): string {

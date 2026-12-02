@@ -25,7 +25,7 @@ type Props = {
 
 export default function Home({ onGoImport, onOpenTx }: Props) {
   const { tx, budgets, settings } = useStore();
-  const [month, setMonth] = useState(currentMonth());
+  const [month, setMonth] = useState(() => currentMonth());
   const summary = summarize(tx, month, settings);
   const insights = buildInsights(tx, month, settings, budgets);
 
