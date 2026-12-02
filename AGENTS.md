@@ -17,6 +17,11 @@ EGM artifact directory: .dev/docs
 
 Approved specifications go in `docs/designs/`.
 
+## ui-sdk
+
+Before using ui-sdk, follow the `ui-sdk` skill (`.agents/skills/ui-sdk/SKILL.md`) if it is installed, and read `node_modules/@ui-sdk/react/docs/llms.txt`.
+To build a new component, also search `node_modules/@ui-sdk/react/docs/core.md` by heading, and read `node_modules/@ui-sdk/react/docs/rendering.md` next to it.
+
 <!-- antislop:start -->
 ## antislop
 For UI, copy, people, mobile layout, code comments, or a pixel clone from a reference, read these installed skill files directly (use these paths even if a same-named global skill exists):
