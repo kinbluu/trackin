@@ -5,7 +5,6 @@ import { daysElapsed } from './month.ts'
 export type CategoryTotal = {
   id: string
   label: string
-  emoji: string
   total: number
   share: number
 }
@@ -41,7 +40,6 @@ export function summarize(tx: Tx[], month: string, settings: Settings): MonthSum
     return {
       id: category.id,
       label: category.label,
-      emoji: category.emoji,
       total,
       share: spent > 0 ? total / spent : 0,
     }

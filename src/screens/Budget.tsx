@@ -29,22 +29,20 @@ export default function Budget() {
             return (
               <li key={category.id}>
                 <div className="row-between">
-                  <span className="cat-name">
-                    {category.emoji} {category.label}
-                  </span>
+                  <label className="cat-name" htmlFor={'budget-' + category.id}>
+                    {category.label}
+                  </label>
                   {limit > 0 ? <Tone value={spent} limit={limit} /> : <span className="pill">belum diisi</span>}
                 </div>
                 <div className="budget-input">
                   <span className="prefix">Rp</span>
                   <input
-                    type="number"
+                    id={'budget-' + category.id}
+                    type="text"
                     inputMode="numeric"
-                    min="0"
-                    step="10000"
                     placeholder="0"
-                    value={limit > 0 ? limit : ''}
-                    onChange={(event) => actions.setBudget(category.id, Number(event.target.value) || 0)}
-                    aria-label={'Batas anggaran ' + category.label}
+                    value={limit > 0 ? limit.toLocaleString('id-ID') : ''}
+                    onChange={(event) => actions.setBudget(category.id, Number(event.target.value.replace(/\D/g, '')) || 0)}
                   />
                 </div>
                 <div className="row-between footnote">

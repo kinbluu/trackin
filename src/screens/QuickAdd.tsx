@@ -32,47 +32,67 @@ export default function QuickAdd({ onClose }: { onClose: () => void }) {
 
   return (
     <Sheet title="Catat cepat" onClose={onClose}>
-      <p className="label">Nominal</p>
+      <label className="label" htmlFor="quick-amount">
+        Nominal
+      </label>
       <input
+        id="quick-amount"
         className="amount-input"
         inputMode="numeric"
         value={raw}
         onChange={(event) => setRaw(event.target.value)}
         placeholder="0"
-        aria-label="Nominal"
       />
       <p className="display small">{amount > 0 ? idr(amount) : 'Rp0'}</p>
 
-      <div className="chips">
-        <button type="button" className={'chip' + (direction === 'out' ? ' active' : '')} onClick={() => setDirection('out')}>
+      <p className="label" id="quick-direction">
+        Arah
+      </p>
+      <div className="chips" role="group" aria-labelledby="quick-direction">
+        <button
+          type="button"
+          className={'chip' + (direction === 'out' ? ' active' : '')}
+          onClick={() => setDirection('out')}
+          aria-pressed={direction === 'out'}
+        >
           Keluar
         </button>
-        <button type="button" className={'chip' + (direction === 'in' ? ' active' : '')} onClick={() => setDirection('in')}>
+        <button
+          type="button"
+          className={'chip' + (direction === 'in' ? ' active' : '')}
+          onClick={() => setDirection('in')}
+          aria-pressed={direction === 'in'}
+        >
           Masuk
         </button>
       </div>
 
-      <p className="label">Kategori</p>
-      <div className="chips">
+      <p className="label" id="quick-category">
+        Kategori
+      </p>
+      <div className="chips" role="group" aria-labelledby="quick-category">
         {CATEGORIES.map((item) => (
           <button
             key={item.id}
             type="button"
             className={'chip' + (category === item.id ? ' active' : '')}
             onClick={() => setCategory(item.id)}
+            aria-pressed={category === item.id}
           >
-            {item.emoji} {item.label}
+            {item.label}
           </button>
         ))}
       </div>
 
-      <p className="label">Catatan (opsional)</p>
+      <label className="label" htmlFor="quick-note">
+        Catatan (opsional)
+      </label>
       <input
+        id="quick-note"
         className="text-input"
         value={merchant}
         onChange={(event) => setMerchant(event.target.value)}
         placeholder="misal: parkir, jajan pasar"
-        aria-label="Catatan"
       />
 
       <button type="button" className="btn primary wide" onClick={save} disabled={!canSave}>

@@ -3,7 +3,7 @@ import { CATEGORIES, categoryOf } from '../lib/categories.ts'
 import { dayLabel } from '../lib/month.ts'
 import { idr } from '../lib/money.ts'
 import { actions, useStore } from '../lib/store.ts'
-import { Empty, Sheet } from '../ui.tsx'
+import { CategoryMark, Empty, Sheet } from '../ui.tsx'
 
 type Filter = 'all' | 'out' | 'in' | 'internal'
 
@@ -45,13 +45,14 @@ export default function Ledger({ focusId }: { focusId: string | null }) {
   return (
     <div className="screen">
       <h1 className="screen-title">Transaksi</h1>
-      <div className="chips">
+      <div className="chips" role="group" aria-label="Filter transaksi">
         {FILTERS.map((item) => (
           <button
             key={item.id}
             type="button"
             className={'chip' + (filter === item.id ? ' active' : '')}
             onClick={() => setFilter(item.id)}
+            aria-pressed={filter === item.id}
           >
             {item.label}
           </button>
@@ -76,7 +77,7 @@ export default function Ledger({ focusId }: { focusId: string | null }) {
                 return (
                   <li key={item.id}>
                     <button type="button" className="tx-row" onClick={() => setSelected(item.id)}>
-                      <span className="tx-icon">{category.emoji}</span>
+                      <CategoryMark label={category.label} />
                       <span className="tx-main">
                         <span className="tx-merchant">{item.merchant}</span>
                         <span className="tx-meta">
@@ -104,12 +105,15 @@ export default function Ledger({ focusId }: { focusId: string | null }) {
             {active.merchant} · {active.date} · {active.source}
           </p>
 
-          <p className="label">Arah</p>
-          <div className="chips">
+          <p className="label" id="edit-direction">
+            Arah
+          </p>
+          <div className="chips" role="group" aria-labelledby="edit-direction">
             <button
               type="button"
               className={'chip' + (active.direction === 'out' ? ' active' : '')}
               onClick={() => actions.update(active.id, { direction: 'out' })}
+              aria-pressed={active.direction === 'out'}
             >
               Keluar
             </button>
@@ -117,21 +121,25 @@ export default function Ledger({ focusId }: { focusId: string | null }) {
               type="button"
               className={'chip' + (active.direction === 'in' ? ' active' : '')}
               onClick={() => actions.update(active.id, { direction: 'in' })}
+              aria-pressed={active.direction === 'in'}
             >
               Masuk
             </button>
           </div>
 
-          <p className="label">Kategori</p>
-          <div className="chips">
+          <p className="label" id="edit-category">
+            Kategori
+          </p>
+          <div className="chips" role="group" aria-labelledby="edit-category">
             {CATEGORIES.map((category) => (
               <button
                 key={category.id}
                 type="button"
                 className={'chip' + (active.category === category.id ? ' active' : '')}
                 onClick={() => actions.update(active.id, { category: category.id })}
+                aria-pressed={active.category === category.id}
               >
-                {category.emoji} {category.label}
+                {category.label}
               </button>
             ))}
           </div>

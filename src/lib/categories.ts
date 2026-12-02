@@ -1,7 +1,6 @@
 export type Category = {
   id: string
   label: string
-  emoji: string
   rules: string[]
 }
 
@@ -9,43 +8,36 @@ export const CATEGORIES: Category[] = [
   {
     id: 'makan',
     label: 'Makan & Minum',
-    emoji: '🍜',
     rules: ['indomaret', 'alfamart', 'alfamidi', 'lawson', 'kopi', 'cafe', 'kafe', 'coffee', 'resto', 'restoran', 'warung', 'warteg', 'bakery', 'makan', 'gofood', 'grabfood', 'shopeefood', 'kfc', 'mcd', 'burger', 'pizza', 'bakso', 'sate', 'nasi', 'kuliner', 'janji jiwa', 'tomoro', 'starbucks', 'chatime', 'mixue'],
   },
   {
     id: 'transport',
     label: 'Transport',
-    emoji: '🛵',
     rules: ['grab', 'gojek', 'goride', 'gocar', 'bluebird', 'taksi', 'taxi', 'ojek', 'bensin', 'pertamina', 'shell', 'parkir', 'jalan tol', 'tol ', 'krl', 'mrt', 'lrt', 'transjakarta', 'tiket', 'traveloka', 'tiket.com', 'bengkel', 'servis'],
   },
   {
     id: 'belanja',
     label: 'Belanja',
-    emoji: '🛍️',
     rules: ['shopee', 'tokopedia', 'lazada', 'blibli', 'tiktok shop', 'uniqlo', 'zalora', 'ikea', 'ace hardware', 'informa', 'mr diy', 'superindo', 'hypermart', 'transmart', 'lotte', 'belanja'],
   },
   {
     id: 'tagihan',
     label: 'Tagihan',
-    emoji: '🧾',
     rules: ['pln', 'listrik', 'token listrik', 'pdam', 'indihome', 'biznet', 'myrepublic', 'internet', 'telkomsel', 'indosat', 'smartfren', 'pulsa', 'paket data', 'kuota', 'bpjs', 'asuransi', 'sewa', 'kos', 'cicilan', 'kartu kredit', 'tagihan', 'iuran'],
   },
   {
     id: 'hiburan',
     label: 'Hiburan',
-    emoji: '🎬',
     rules: ['netflix', 'spotify', 'youtube', 'disney', 'viu', 'vidio', 'steam', 'top up game', 'mobile legends', 'bioskop', 'cgv', 'xxi', 'cinema', 'konser'],
   },
   {
     id: 'kesehatan',
     label: 'Kesehatan',
-    emoji: '💊',
     rules: ['apotek', 'apotik', 'kimia farma', 'guardian', 'watsons', 'klinik', 'dokter', 'rumah sakit', 'vitamin', 'halodoc', 'alodokter'],
   },
   {
     id: 'lain',
     label: 'Lain-lain',
-    emoji: '•',
     rules: [],
   },
 ]

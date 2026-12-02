@@ -5,7 +5,7 @@ import { idr, idrShort } from '../lib/money.ts'
 import { useStore } from '../lib/store.ts'
 import { buildInsights } from '../lib/insights.ts'
 import { categorySpend, summarize } from '../lib/summary.ts'
-import { Bar, Card, Empty, SectionTitle } from '../ui.tsx'
+import { Bar, Card, CategoryMark, Empty, Icon, SectionTitle } from '../ui.tsx'
 
 type Props = {
   onGoImport: () => void
@@ -33,23 +33,24 @@ export default function Home({ onGoImport, onOpenTx }: Props) {
 
   return (
     <div className="screen">
+      <h1 className="sr-only">Ringkasan</h1>
       <div className="month-nav">
         <button type="button" className="icon-btn" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Bulan sebelumnya">
-          ‹
+          <Icon name="left" size={18} />
         </button>
         <span className="month-label">{monthLabel(month)}</span>
         <button type="button" className="icon-btn" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Bulan berikutnya">
-          ›
+          <Icon name="right" size={18} />
         </button>
       </div>
 
-      <Card className="hero-card">
+      <section className="hero">
         <p className="label">Pengeluaran bulan ini</p>
         <p className="display">{idr(summary.spent)}</p>
         <div className="hero-grid">
           <div>
             <p className="label">Masuk</p>
-            <p className="value in">{idr(summary.income)}</p>
+            <p className="value in">{idrShort(summary.income)}</p>
           </div>
           <div>
             <p className="label">Harian</p>
@@ -57,7 +58,7 @@ export default function Home({ onGoImport, onOpenTx }: Props) {
           </div>
           <div>
             <p className="label">Selisih</p>
-            <p className={'value ' + (summary.net >= 0 ? 'in' : 'out')}>{idr(summary.net)}</p>
+            <p className={'value ' + (summary.net >= 0 ? 'in' : 'out')}>{idrShort(summary.net)}</p>
           </div>
         </div>
         {summary.transfers > 0 && (
@@ -65,16 +66,19 @@ export default function Home({ onGoImport, onOpenTx }: Props) {
             {idr(summary.transfers)} pindah antar-akun tidak dihitung sebagai pengeluaran.
           </p>
         )}
-      </Card>
+      </section>
 
       {insights.length > 0 && (
-        <Card className="insight-card">
+        <Card>
           <SectionTitle>Perhatian</SectionTitle>
           <ul className="insight-list">
             {insights.map((insight) => (
               <li key={insight.title} className={'insight ' + insight.tone}>
-                <p className="insight-title">{insight.title}</p>
-                <p className="footnote">{insight.detail}</p>
+                <span className="insight-dot" aria-hidden="true" />
+                <div>
+                  <p className="insight-title">{insight.title}</p>
+                  <p className="footnote">{insight.detail}</p>
+                </div>
               </li>
             ))}
           </ul>
@@ -90,9 +94,7 @@ export default function Home({ onGoImport, onOpenTx }: Props) {
             return (
               <div className="alert-row" key={item.categoryId}>
                 <div className="row-between">
-                  <span>
-                    {category.emoji} {category.label}
-                  </span>
+                  <span className="cat-name">{category.label}</span>
                   <span className={'value ' + (ratio > 1 ? 'out' : 'warn-text')}>
                     {idrShort(item.spent)} / {idrShort(item.limit)}
                   </span>
@@ -122,13 +124,13 @@ export default function Home({ onGoImport, onOpenTx }: Props) {
             {summary.byCategory.map((category) => (
               <li key={category.id}>
                 <div className="row-between">
-                  <span className="cat-name">
-                    {category.emoji} {category.label}
-                  </span>
+                  <span className="cat-name">{category.label}</span>
                   <span className="cat-amount">{idr(category.total)}</span>
                 </div>
-                <Bar value={category.share * 100} />
-                <p className="footnote">{Math.round(category.share * 100)}% dari pengeluaran</p>
+                <div className="bar-row">
+                  <Bar value={category.share * 100} tone="neutral" />
+                  <span className="bar-share">{Math.round(category.share * 100)}%</span>
+                </div>
               </li>
             ))}
           </ul>
@@ -144,7 +146,7 @@ export default function Home({ onGoImport, onOpenTx }: Props) {
               return (
                 <li key={item.id}>
                   <button type="button" className="tx-row" onClick={() => onOpenTx(item.id)}>
-                    <span className="tx-icon">{category.emoji}</span>
+                    <CategoryMark label={category.label} />
                     <span className="tx-main">
                       <span className="tx-merchant">{item.merchant}</span>
                       <span className="tx-meta">

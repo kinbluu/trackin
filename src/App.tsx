@@ -4,14 +4,15 @@ import Home from './screens/Home.tsx'
 import Import from './screens/Import.tsx'
 import Ledger from './screens/Ledger.tsx'
 import QuickAdd from './screens/QuickAdd.tsx'
+import { Icon, type IconName } from './ui.tsx'
 
 type Tab = 'home' | 'ledger' | 'budget' | 'import'
 
-const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: 'home', label: 'Ringkasan', icon: '◎' },
-  { id: 'ledger', label: 'Transaksi', icon: '≡' },
-  { id: 'budget', label: 'Anggaran', icon: '▤' },
-  { id: 'import', label: 'Impor', icon: '↧' },
+const TABS: { id: Tab; label: string; icon: IconName }[] = [
+  { id: 'home', label: 'Ringkasan', icon: 'home' },
+  { id: 'ledger', label: 'Transaksi', icon: 'ledger' },
+  { id: 'budget', label: 'Anggaran', icon: 'budget' },
+  { id: 'import', label: 'Impor', icon: 'import' },
 ]
 
 export default function App() {
@@ -31,8 +32,8 @@ export default function App() {
         }}
         aria-current={tab === item.id ? 'page' : undefined}
       >
-        <span className="nav-icon" aria-hidden="true">
-          {item.icon}
+        <span className="nav-icon">
+          <Icon name={item.icon} />
         </span>
         <span className="nav-label">{item.label}</span>
       </button>
@@ -69,7 +70,9 @@ export default function App() {
           onClick={() => setQuickAdd(true)}
           aria-label="Catat transaksi cepat"
         >
-          <span aria-hidden="true">+</span>
+          <span>
+            <Icon name="plus" size={22} />
+          </span>
         </button>
         {TABS.slice(2).map((item) => renderTab(item))}
       </nav>

@@ -106,13 +106,16 @@ export default function Import() {
         <p className="footnote">
           Buka email atau SMS transaksi, salin isinya, tempel di sini. Satu pesan per baris atau satu email lengkap, dua-duanya bisa.
         </p>
+        <label className="label" htmlFor="import-text">
+          Teks notifikasi
+        </label>
         <textarea
+          id="import-text"
           className="import-text"
           value={text}
           onChange={(event) => setText(event.target.value)}
           rows={6}
           placeholder={SAMPLE}
-          aria-label="Teks notifikasi transaksi"
         />
         <div className="row-actions">
           <button type="button" className="btn" onClick={() => setText(SAMPLE)}>
@@ -137,11 +140,14 @@ export default function Import() {
             <p className="footnote">
               Menarik email dengan kueri di bawah, hanya baca. Token akses berlaku sekitar satu jam.
             </p>
+            <label className="label" htmlFor="gmail-query">
+              Kueri
+            </label>
             <input
+              id="gmail-query"
               className="text-input"
               value={settings.gmailQuery}
               onChange={(event) => actions.setSettings({ gmailQuery: event.target.value })}
-              aria-label="Kueri Gmail"
             />
             <div className="row-actions">
               <button type="button" className="btn" onClick={() => { void connectGmail().catch((error: unknown) => setGmailNote(String(error))) }}>
@@ -161,7 +167,11 @@ export default function Import() {
         <p className="footnote">
           Isi kata kunci yang menandai rekening atau dompet milikmu (nama pemilik, nomor, nama dompet). Dipakai untuk menandai pindah dana antar-akun supaya tidak dihitung dua kali.
         </p>
+        <label className="label" htmlFor="own-accounts">
+          Kata kunci rekening
+        </label>
         <input
+          id="own-accounts"
           className="text-input"
           defaultValue={settings.ownAccounts.join(', ')}
           onBlur={(event) =>
@@ -170,7 +180,6 @@ export default function Import() {
             })
           }
           placeholder="misal: kinbluu, 1234567890, gopay saya"
-          aria-label="Kata kunci rekening sendiri"
         />
         <button type="button" className="btn" onClick={() => actions.pairAll()}>
           Deteksi transfer antar-akun
@@ -183,18 +192,24 @@ export default function Import() {
           Pengirim yang tidak dikenali otomatis masuk "Lainnya". Tambahkan kata kunci khas bank atau dompetmu di sini.
         </p>
         <div className="rule-row">
+          <label className="label" htmlFor="rule-keyword">
+            Kata kunci
+          </label>
+          <label className="label" htmlFor="rule-source">
+            Sumber
+          </label>
           <input
+            id="rule-keyword"
             className="text-input"
             value={keyword}
             onChange={(event) => setKeyword(event.target.value)}
-            placeholder="kata kunci, misal: livin"
-            aria-label="Kata kunci sumber"
+            placeholder="misal: livin"
           />
           <select
+            id="rule-source"
             className="select"
             value={keywordSource}
             onChange={(event) => setKeywordSource(event.target.value)}
-            aria-label="Sumber"
           >
             {SOURCES.map((source) => (
               <option key={source.id} value={source.id}>
@@ -283,7 +298,7 @@ export default function Import() {
                 >
                   {CATEGORIES.map((option) => (
                     <option key={option.id} value={option.id}>
-                      {option.emoji} {option.label}
+                      {option.label}
                     </option>
                   ))}
                 </select>
@@ -346,12 +361,15 @@ export default function Import() {
             ) : (
               <>
                 <p className="footnote">Masuk dengan email, tautan ajaib dikirim ke kotak masukmu.</p>
+                <label className="label" htmlFor="sync-email">
+                  Email
+                </label>
                 <input
+                  id="sync-email"
                   className="text-input"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   placeholder="email"
-                  aria-label="Email Supabase"
                 />
                 <button type="button" className="btn primary" onClick={() => void signIn(email)} disabled={sync.busy || !email.includes('@')}>
                   Kirim tautan masuk
