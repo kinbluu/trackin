@@ -4,7 +4,9 @@ import { CATEGORY_ITEMS, categoryOf } from '../lib/categories.ts'
 import { dayLabel } from '../lib/month.ts'
 import { idr } from '../lib/money.ts'
 import { actions, useStore } from '../lib/store.ts'
-import { CategoryMark, Empty, Select } from '../ui.tsx'
+import { CategoryMark } from '../components/CategoryMark.tsx'
+import { Empty } from '../components/Empty.tsx'
+import { Select } from '../components/Select.tsx'
 
 type Filter = 'all' | 'out' | 'in' | 'internal'
 

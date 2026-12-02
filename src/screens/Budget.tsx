@@ -1,10 +1,12 @@
-import { Input } from 'glisse'
 import { CATEGORIES } from '../lib/categories.ts'
 import { currentMonth, monthLabel } from '../lib/month.ts'
 import { idr, idrShort } from '../lib/money.ts'
 import { actions, useStore } from '../lib/store.ts'
 import { categorySpend, summarize } from '../lib/summary.ts'
-import { Bar, Card, Tone } from '../ui.tsx'
+import { Bar } from '../components/Bar.tsx'
+import { Card } from '../components/Card.tsx'
+import { Input } from '../components/Input.tsx'
+import { Tone } from '../components/Tone.tsx'
 
 export default function Budget() {
   const { tx, budgets, settings } = useStore()

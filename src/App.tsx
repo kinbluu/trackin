@@ -5,7 +5,7 @@ import Home from './screens/Home.tsx'
 import Import from './screens/Import.tsx'
 import Ledger from './screens/Ledger.tsx'
 import QuickAdd from './screens/QuickAdd.tsx'
-import { Icon } from './ui.tsx'
+import { Icon } from './components/Icon.tsx'
 
 type Tab = 'home' | 'ledger' | 'budget' | 'import'
 type Theme = 'light' | 'dark'

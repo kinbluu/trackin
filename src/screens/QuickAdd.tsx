@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { Button, Input, SegmentedControl, Sheet } from 'glisse'
+import { Button, SegmentedControl, Sheet } from 'glisse'
 import { CATEGORY_ITEMS } from '../lib/categories.ts'
 import { idr } from '../lib/money.ts'
 import { todayKey } from '../lib/month.ts'
 import { actions } from '../lib/store.ts'
-import { Select } from '../ui.tsx'
+import { Field, FieldLabel } from '../components/Field.tsx'
+import { Input } from '../components/Input.tsx'
+import { Select } from '../components/Select.tsx'
 
 const DIRECTIONS = [
   { value: 'out', label: 'Keluar' },
@@ -46,18 +48,17 @@ export default function QuickAdd({ onClose }: { onClose: () => void }) {
       closeButton
     >
       <div className="sheet-body">
-        <label className="label" htmlFor="quick-amount">
-          Nominal
-        </label>
-        <Input
-          id="quick-amount"
-          inputMode="numeric"
-          value={raw}
-          onValueChange={setRaw}
-          placeholder="0"
-          size="lg"
-          autoFocus
-        />
+        <Field>
+          <FieldLabel>Nominal</FieldLabel>
+          <Input
+            inputMode="numeric"
+            value={raw}
+            onValueChange={setRaw}
+            placeholder="0"
+            size="lg"
+            autoFocus
+          />
+        </Field>
         <p className="display small">{amount > 0 ? idr(amount) : 'Rp0'}</p>
 
         <p className="label" id="quick-direction">
@@ -82,15 +83,10 @@ export default function QuickAdd({ onClose }: { onClose: () => void }) {
           size="lg"
         />
 
-        <label className="label" htmlFor="quick-note">
-          Catatan (opsional)
-        </label>
-        <Input
-          id="quick-note"
-          value={merchant}
-          onValueChange={setMerchant}
-          placeholder="misal: parkir, jajan pasar"
-        />
+        <Field>
+          <FieldLabel>Catatan (opsional)</FieldLabel>
+          <Input value={merchant} onValueChange={setMerchant} placeholder="misal: parkir, jajan pasar" />
+        </Field>
 
         <Button variant="filled" onClick={save} disabled={!canSave}>
           Simpan

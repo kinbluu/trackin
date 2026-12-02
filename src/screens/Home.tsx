@@ -6,7 +6,12 @@ import { idr, idrShort } from '../lib/money.ts'
 import { useStore } from '../lib/store.ts'
 import { buildInsights } from '../lib/insights.ts'
 import { categorySpend, summarize } from '../lib/summary.ts'
-import { Bar, Card, CategoryMark, Empty, Icon, SectionTitle } from '../ui.tsx'
+import { Bar } from '../components/Bar.tsx'
+import { Card } from '../components/Card.tsx'
+import { CategoryMark } from '../components/CategoryMark.tsx'
+import { Empty } from '../components/Empty.tsx'
+import { Icon } from '../components/Icon.tsx'
+import { SectionTitle } from '../components/SectionTitle.tsx'
 
 type Props = {
   onGoImport: () => void

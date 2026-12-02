@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Button, Checkbox, Dialog, Input } from 'glisse'
+import { Button, Checkbox, Dialog } from 'glisse'
 import { Textarea } from '@ui-sdk/react/textarea'
 import { CATEGORY_ITEMS, categoryOf } from '../lib/categories.ts'
 import { connectGmail, fetchNotificationTexts, gmailConfigured, gmailConnected } from '../lib/gmail.ts'
@@ -9,7 +9,11 @@ import { SOURCE_ITEMS, sourceLabel } from '../lib/sources.ts'
 import { actions, exportJson, useStore } from '../lib/store.ts'
 import { getStatus, signIn, signOut, supabaseConfigured, subscribeStatus, pull, push } from '../lib/sync.ts'
 import { useSyncExternalStore } from 'react'
-import { Card, SectionTitle, Select } from '../ui.tsx'
+import { Card } from '../components/Card.tsx'
+import { Field, FieldLabel } from '../components/Field.tsx'
+import { Input } from '../components/Input.tsx'
+import { SectionTitle } from '../components/SectionTitle.tsx'
+import { Select } from '../components/Select.tsx'
 
 type Draft = Candidate & { checked: boolean }
 
@@ -109,18 +113,17 @@ export default function Import() {
         <p className="footnote">
           Buka email atau SMS transaksi, salin isinya, tempel di sini. Satu pesan per baris atau satu email lengkap, dua-duanya bisa.
         </p>
-        <label className="label" htmlFor="import-text">
-          Teks notifikasi
-        </label>
-        <Textarea
-          id="import-text"
-          className="import-text"
-          value={text}
-          onValueChange={setText}
-          autoResize
-          rows={6}
-          placeholder={SAMPLE}
-        />
+        <Field>
+          <FieldLabel>Teks notifikasi</FieldLabel>
+          <Textarea
+            className="import-text"
+            value={text}
+            onValueChange={setText}
+            autoResize
+            rows={6}
+            placeholder={SAMPLE}
+          />
+        </Field>
         <div className="row-actions">
           <Button onClick={() => setText(SAMPLE)}>Isi contoh</Button>
           <Button variant="filled" onClick={() => stage(text)} disabled={text.trim().length < 4}>
@@ -142,14 +145,13 @@ export default function Import() {
             <p className="footnote">
               Menarik email dengan kueri di bawah, hanya baca. Token akses berlaku sekitar satu jam.
             </p>
-            <label className="label" htmlFor="gmail-query">
-              Kueri
-            </label>
-            <Input
-              id="gmail-query"
-              value={settings.gmailQuery}
-              onValueChange={(value) => actions.setSettings({ gmailQuery: value })}
-            />
+            <Field>
+              <FieldLabel>Kueri</FieldLabel>
+              <Input
+                value={settings.gmailQuery}
+                onValueChange={(value) => actions.setSettings({ gmailQuery: value })}
+              />
+            </Field>
             <div className="row-actions">
               <Button onClick={() => { void connectGmail().catch((error: unknown) => setGmailNote(String(error))) }}>
                 {gmailConnected() ? 'Hubungkan ulang' : 'Hubungkan'}
@@ -168,19 +170,18 @@ export default function Import() {
         <p className="footnote">
           Isi kata kunci yang menandai rekening atau dompet milikmu (nama pemilik, nomor, nama dompet). Dipakai untuk menandai pindah dana antar-akun supaya tidak dihitung dua kali.
         </p>
-        <label className="label" htmlFor="own-accounts">
-          Kata kunci rekening
-        </label>
-        <Input
-          id="own-accounts"
-          defaultValue={settings.ownAccounts.join(', ')}
-          onBlur={(event) =>
-            actions.setSettings({
-              ownAccounts: event.target.value.split(',').map((value) => value.trim()).filter(Boolean),
-            })
-          }
-          placeholder="misal: kinbluu, 1234567890, gopay saya"
-        />
+        <Field>
+          <FieldLabel>Kata kunci rekening</FieldLabel>
+          <Input
+            defaultValue={settings.ownAccounts.join(', ')}
+            onBlur={(event) =>
+              actions.setSettings({
+                ownAccounts: event.target.value.split(',').map((value) => value.trim()).filter(Boolean),
+              })
+            }
+            placeholder="misal: kinbluu, 1234567890, gopay saya"
+          />
+        </Field>
         <Button onClick={() => actions.pairAll()}>Deteksi transfer antar-akun</Button>
       </Card>
 
@@ -190,17 +191,10 @@ export default function Import() {
           Pengirim yang tidak dikenali otomatis masuk "Lainnya". Tambahkan kata kunci khas bank atau dompetmu di sini.
         </p>
         <div className="rule-row">
-          <div className="field">
-            <label className="label" htmlFor="rule-keyword">
-              Kata kunci
-            </label>
-            <Input
-              id="rule-keyword"
-              value={keyword}
-              onValueChange={setKeyword}
-              placeholder="misal: livin"
-            />
-          </div>
+          <Field>
+            <FieldLabel>Kata kunci</FieldLabel>
+            <Input value={keyword} onValueChange={setKeyword} placeholder="misal: livin" />
+          </Field>
           <div className="field">
             <label className="label" htmlFor="rule-source">
               Sumber
@@ -341,15 +335,10 @@ export default function Import() {
             ) : (
               <>
                 <p className="footnote">Masuk dengan email, tautan ajaib dikirim ke kotak masukmu.</p>
-                <label className="label" htmlFor="sync-email">
-                  Email
-                </label>
-                <Input
-                  id="sync-email"
-                  value={email}
-                  onValueChange={setEmail}
-                  placeholder="email"
-                />
+                <Field>
+                  <FieldLabel>Email</FieldLabel>
+                  <Input value={email} onValueChange={setEmail} placeholder="email" />
+                </Field>
                 <Button
                   variant="filled"
                   loading={sync.busy}

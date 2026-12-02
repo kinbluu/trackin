@@ -171,6 +171,13 @@
   outline-offset: 2px;
 }
 
+/* Glisse clears the text field's own outline and draws no ring for it, so the
+   field takes the select's. */
+.lg-input:has(input:focus-visible) {
+  outline: 2px solid var(--lg-ring);
+  outline-offset: 2px;
+}
+
 .lg-select:has(.lg-select-trigger:disabled) {
   opacity: 0.4;
 }
@@ -819,6 +826,13 @@ body {
   flex-direction: column;
   gap: 6px;
   min-width: 0;
+}
+
+/* A field that is one row of a stacked form keeps the form's own rhythm
+   between its label and its control. */
+.card > .field,
+.sheet-body > .field {
+  gap: var(--sp-3);
 }
 
 /* Two fields side by side stop fitting on a small phone. */
