@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Button, Checkbox, Dialog, Input, Select } from 'glisse'
+import { Textarea } from '@ui-sdk/react/textarea'
 import { CATEGORY_ITEMS, categoryOf } from '../lib/categories.ts'
 import { connectGmail, fetchNotificationTexts, gmailConfigured, gmailConnected } from '../lib/gmail.ts'
 import { idr } from '../lib/money.ts'
@@ -111,11 +112,12 @@ export default function Import() {
         <label className="label" htmlFor="import-text">
           Teks notifikasi
         </label>
-        <textarea
+        <Textarea
           id="import-text"
           className="import-text"
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onValueChange={setText}
+          autoResize
           rows={6}
           placeholder={SAMPLE}
         />

@@ -1,3 +1,5 @@
+@layer ui-sdk;
+
 /* Scanned from the app only: left to the whole repository, Tailwind reads the
    class names in the docs and skill files and ships utilities nothing uses. */
 @import 'tailwindcss' source('./');
@@ -595,6 +597,7 @@ body {
 .import-text {
   width: 100%;
   min-height: 148px;
+  max-height: 320px;
   padding: var(--sp-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-tile);
@@ -602,7 +605,7 @@ body {
   color: var(--ink);
   font-size: 15px;
   line-height: 1.55;
-  resize: vertical;
+  resize: none;
 }
 
 .import-text::placeholder {
