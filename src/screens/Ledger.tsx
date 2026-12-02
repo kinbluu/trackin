@@ -62,14 +62,16 @@ export default function Ledger({ focusId }: { focusId: string | null }) {
   return (
     <div className="screen">
       <h1 className="screen-title">Transaksi</h1>
-      <SegmentedControl
-        aria-label="Filter transaksi"
-        items={FILTERS}
-        value={filter}
-        onValueChange={(value) => setFilter(value as Filter)}
-        size="lg"
-        style={FIT_ROW}
-      />
+      <search className="contents">
+        <SegmentedControl
+          aria-label="Filter transaksi"
+          items={FILTERS}
+          value={filter}
+          onValueChange={(value) => setFilter(value as Filter)}
+          size="lg"
+          style={FIT_ROW}
+        />
+      </search>
 
       {groups.length === 0 && (
         <Empty
@@ -175,6 +177,7 @@ export default function Ledger({ focusId }: { focusId: string | null }) {
                 onCheckedChange={(checked) =>
                   actions.update(active.id, { internal: checked })
                 }
+                role="switch"
               />
               <span>
                 Transfer antar-akun sendiri (tidak dihitung pengeluaran)

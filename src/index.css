@@ -20,7 +20,7 @@
    choice or the system, and lives on <html data-theme>. Glisse reads the same
    attribute, so the controls and the page always agree. */
 :root {
-  color-scheme: dark;
+  color-scheme: light dark;
   --bg: #0a0e14;
   --bg-soft: #0d1218;
   --surface: #11161d;
@@ -78,6 +78,12 @@
   --warn: #96600a;
   --danger: #b3372f;
   --lg-destructive: var(--danger);
+}
+
+/* The script sets the attribute before the first paint, so a pinned scheme
+   stays native while the base above follows the system. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 /* Tailwind's names for the same palette, so new markup reads bg-surface and
@@ -242,6 +248,17 @@
 .lg-select-check > svg {
   width: 16px;
   height: 16px;
+}
+
+/* A modal's backdrop is not a scroll container of its own, so a swipe over it
+   still reached the screen behind: the dialog and the backdrop trap it. */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 html,
@@ -586,9 +603,18 @@ body {
     flex: none;
   }
 
+  /* A day group's own layout, ready to be deferred deeper in the list. */
   .day-group {
     display: flex;
     flex-direction: column;
+  }
+
+  /* Groups past the first screen or two skip layout until they near the
+     viewport, and `auto` remembers each one's real height after its first
+     paint, so nothing jumps. */
+  section.day-group:nth-of-type(n + 3) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 220px;
   }
 
   .day-head {
@@ -835,6 +861,7 @@ body {
   /* A field that is one row of a stacked form keeps the form's own rhythm
    between its label and its control. */
   .card > .field,
+  .card > form > .field,
   .sheet-body > .field {
     gap: var(--sp-3);
   }

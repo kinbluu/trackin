@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Button, Checkbox, Dialog } from "glisse";
+import { inputHints } from "@ui-sdk/core";
 import { Textarea } from "@ui-sdk/react/textarea";
 import { CATEGORY_ITEMS, categoryOf } from "../lib/categories.ts";
 import {
@@ -162,7 +163,9 @@ export default function Import() {
           </Button>
         </div>
         {saved > 0 && (
-          <p className="footnote ok-text">{saved} transaksi tersimpan.</p>
+          <p className="footnote ok-text" role="status">
+            {saved} transaksi tersimpan.
+          </p>
         )}
       </Card>
 
@@ -207,7 +210,9 @@ export default function Import() {
                 Tarik & urai
               </Button>
             </div>
-            {gmailNote && <p className="footnote">{gmailNote}</p>}
+            <p className="footnote" role="status">
+              {gmailNote}
+            </p>
           </>
         )}
       </Card>
@@ -220,7 +225,7 @@ export default function Import() {
         >
           Rekening sendiri
         </SectionTitle>
-        <p className="footnote">
+        <p className="footnote" id="own-accounts-hint">
           Isi kata kunci yang menandai rekening atau dompet milikmu (nama
           pemilik, nomor, nama dompet). Dipakai untuk menandai pindah dana
           antar-akun supaya tidak dihitung dua kali.
@@ -228,6 +233,7 @@ export default function Import() {
         <Field>
           <FieldLabel>Kata kunci rekening</FieldLabel>
           <Input
+            aria-describedby="own-accounts-hint"
             defaultValue={settings.ownAccounts.join(", ")}
             onBlur={(event) =>
               actions.setSettings({
@@ -429,23 +435,33 @@ export default function Import() {
                 <p className="footnote">
                   Masuk dengan email, tautan ajaib dikirim ke kotak masukmu.
                 </p>
-                <Field>
-                  <FieldLabel>Email</FieldLabel>
-                  <Input
-                    value={email}
-                    onValueChange={setEmail}
-                    placeholder="email"
-                  />
-                </Field>
-                <Button
-                  variant="filled"
-                  loading={sync.busy}
-                  onClick={() => void signIn(email)}
-                  disabled={!email.includes("@")}
+                <form
+                  className="flex flex-col gap-3"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void signIn(email);
+                  }}
                 >
-                  Kirim tautan masuk
-                </Button>
-                <p className="footnote">{sync.message}</p>
+                  <Field>
+                    <FieldLabel>Email</FieldLabel>
+                    <Input
+                      type="email"
+                      required
+                      value={email}
+                      onValueChange={setEmail}
+                      placeholder="email"
+                      {...inputHints("email", { enter: "send" })}
+                    />
+                  </Field>
+                  {/* The browser holds the empty or malformed address back, so
+                      the button stays enabled and the press gets an answer. */}
+                  <Button variant="filled" type="submit" loading={sync.busy}>
+                    Kirim tautan masuk
+                  </Button>
+                </form>
+                <p className="footnote" role="status">
+                  {sync.message}
+                </p>
               </>
             )}
           </>
@@ -460,10 +476,12 @@ export default function Import() {
             onCheckedChange={(checked) =>
               actions.setSettings({ countInternal: checked })
             }
+            aria-describedby="count-internal-hint"
+            role="switch"
           />
           <span>Hitung transfer antar-akun sebagai pengeluaran</span>
         </label>
-        <p className="footnote">
+        <p className="footnote" id="count-internal-hint">
           Matikan (default) supaya top-up saldo, tarik tunai, dan bayar kartu
           kredit tidak dihitung dua kali.
         </p>

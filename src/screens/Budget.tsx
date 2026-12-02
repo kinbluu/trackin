@@ -54,6 +54,7 @@ export default function Budget() {
                     <span className="prefix">Rp</span>
                     <Input
                       id={"budget-" + category.id}
+                      aria-describedby={"budget-usage-" + category.id}
                       inputMode="numeric"
                       placeholder="0"
                       value={limit > 0 ? limit.toLocaleString("id-ID") : ""}
@@ -66,7 +67,10 @@ export default function Budget() {
                       size="lg"
                     />
                   </div>
-                  <div className="row-between footnote">
+                  <div
+                    className="row-between footnote"
+                    id={"budget-usage-" + category.id}
+                  >
                     <span>terpakai {idr(spent)}</span>
                     {limit > 0 && <span>{Math.round(ratio)}%</span>}
                   </div>

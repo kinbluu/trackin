@@ -48,11 +48,19 @@ export default function QuickAdd({ onClose }: { onClose: () => void }) {
       title="Catat cepat"
       closeButton
     >
-      <div className="sheet-body">
+      <form
+        className="sheet-body"
+        onSubmit={(event) => {
+          event.preventDefault();
+          save();
+        }}
+      >
         <Field>
           <FieldLabel>Nominal</FieldLabel>
           <Input
             inputMode="numeric"
+            required
+            pattern="[0-9.,]+"
             value={raw}
             onValueChange={setRaw}
             placeholder="0"
@@ -93,10 +101,10 @@ export default function QuickAdd({ onClose }: { onClose: () => void }) {
           />
         </Field>
 
-        <Button variant="filled" onClick={save} disabled={!canSave}>
+        <Button variant="filled" type="submit">
           Simpan
         </Button>
-      </div>
+      </form>
     </Sheet>
   );
 }

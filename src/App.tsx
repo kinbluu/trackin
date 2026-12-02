@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import {
   Button,
   ScrollArea,
@@ -48,17 +48,51 @@ export default function App() {
     setFocusTx(null);
   }
 
-  function toggleTheme() {
-    const next: Theme = theme === "dark" ? "light" : "dark";
+  function applyTheme(next: Theme) {
     document.documentElement.dataset.theme = next;
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute("content", THEME_COLOUR[next]);
-    try {
-      localStorage.setItem("trackin.theme", next);
-    } catch {}
     setTheme(next);
   }
+
+  function toggleTheme() {
+    const next: Theme = theme === "dark" ? "light" : "dark";
+    const system: Theme = matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+    // Landing back on the system's own choice drops the override, so the app
+    // follows the system again instead of pinning it.
+    try {
+      if (next === system) localStorage.removeItem("trackin.theme");
+      else localStorage.setItem("trackin.theme", next);
+    } catch {}
+    applyTheme(next);
+  }
+
+  // With no override stored the page follows the system as it changes, and it
+  // takes a choice made in another tab, so neither needs a reload.
+  useEffect(() => {
+    const scheme = matchMedia("(prefers-color-scheme: dark)");
+    const stored = () => {
+      const saved = localStorage.getItem("trackin.theme");
+      return saved === "light" || saved === "dark" ? saved : null;
+    };
+    const system = () => (scheme.matches ? "dark" : "light");
+    const followSystem = () => {
+      if (!stored()) applyTheme(system());
+    };
+    const followTab = (event: StorageEvent) => {
+      if (event.key && event.key !== "trackin.theme") return;
+      applyTheme(stored() ?? system());
+    };
+    scheme.addEventListener("change", followSystem);
+    window.addEventListener("storage", followTab);
+    return () => {
+      scheme.removeEventListener("change", followSystem);
+      window.removeEventListener("storage", followTab);
+    };
+  }, []);
 
   return (
     <div className="app">
