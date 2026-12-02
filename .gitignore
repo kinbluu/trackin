@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# EGM plugin (vendored clone, see AGENTS.md)
+.egm/
+# EGM scratch artifacts
+.dev/docs/
