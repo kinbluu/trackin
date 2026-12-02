@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Button, Checkbox, Dialog, Input, Select } from 'glisse'
+import { Button, Checkbox, Dialog, Input } from 'glisse'
 import { Textarea } from '@ui-sdk/react/textarea'
 import { CATEGORY_ITEMS, categoryOf } from '../lib/categories.ts'
 import { connectGmail, fetchNotificationTexts, gmailConfigured, gmailConnected } from '../lib/gmail.ts'
@@ -9,7 +9,7 @@ import { SOURCE_ITEMS, sourceLabel } from '../lib/sources.ts'
 import { actions, exportJson, useStore } from '../lib/store.ts'
 import { getStatus, signIn, signOut, supabaseConfigured, subscribeStatus, pull, push } from '../lib/sync.ts'
 import { useSyncExternalStore } from 'react'
-import { Card, SectionTitle } from '../ui.tsx'
+import { Card, SectionTitle, Select } from '../ui.tsx'
 
 type Draft = Candidate & { checked: boolean }
 

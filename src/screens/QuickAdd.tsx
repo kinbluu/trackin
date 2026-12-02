@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Button, Input, SegmentedControl, Select, Sheet } from 'glisse'
+import { Button, Input, SegmentedControl, Sheet } from 'glisse'
 import { CATEGORY_ITEMS } from '../lib/categories.ts'
 import { idr } from '../lib/money.ts'
 import { todayKey } from '../lib/month.ts'
 import { actions } from '../lib/store.ts'
+import { Select } from '../ui.tsx'
 
 const DIRECTIONS = [
   { value: 'out', label: 'Keluar' },

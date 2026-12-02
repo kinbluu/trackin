@@ -1,10 +1,10 @@
 import { useMemo, useState, type CSSProperties } from 'react'
-import { Button, Checkbox, SegmentedControl, Select, Sheet } from 'glisse'
+import { Button, Checkbox, SegmentedControl, Sheet } from 'glisse'
 import { CATEGORY_ITEMS, categoryOf } from '../lib/categories.ts'
 import { dayLabel } from '../lib/month.ts'
 import { idr } from '../lib/money.ts'
 import { actions, useStore } from '../lib/store.ts'
-import { CategoryMark, Empty } from '../ui.tsx'
+import { CategoryMark, Empty, Select } from '../ui.tsx'
 
 type Filter = 'all' | 'out' | 'in' | 'internal'
 

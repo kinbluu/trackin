@@ -144,6 +144,93 @@
 .lg-combobox,
 .lg-progress {
   max-width: none;
+  width: 100%;
+}
+
+/* The Glisse pop-up button, on ui-sdk's select: the same field glass, and a
+   list it draws instead of the system's. */
+.lg-select .lg-select-trigger {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0 36px 0 var(--lg-control-pad, 16px);
+  border: 0;
+  border-radius: inherit;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--lg-control-font, 14px);
+  text-align: start;
+  cursor: pointer;
+}
+
+.lg-select:has(.lg-select-trigger:focus-visible) {
+  outline: 2px solid var(--lg-ring);
+  outline-offset: 2px;
+}
+
+.lg-select:has(.lg-select-trigger:disabled) {
+  opacity: 0.4;
+}
+
+/* The list, as a menu card: glass, and rows that highlight. The popup is a
+   native popover, so its own Canvas fill is cleared for the glass to show. */
+.lg-select-list {
+  --lg-list-height: var(--available-height);
+  z-index: 40;
+  min-width: var(--anchor-width);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  overflow: visible;
+}
+
+/* Glisse clears the frost on glass that opens over glass, which a list
+   dropping on a sheet is: its rows then read over the text it covers, so it
+   keeps the card's frost. */
+.lg-select-menu.lg-glass,
+.lg-select-menu.lg-glass[data-within] {
+  --lg-blur: 12px;
+  display: flex;
+  flex-direction: column;
+  max-height: var(--lg-list-height, 60dvh);
+  padding: 6px;
+  overflow-y: auto;
+  border-radius: 18px;
+  background-color: color-mix(in srgb, var(--surface) 74%, transparent);
+  -webkit-backdrop-filter: blur(12px) brightness(var(--lg-gain, 1)) saturate(var(--lg-saturate, 1.5));
+  backdrop-filter: blur(12px) brightness(var(--lg-gain, 1)) saturate(var(--lg-saturate, 1.5));
+  box-shadow:
+    inset 0 0 0 0.5px var(--lg-edge),
+    0 12px 40px var(--lg-shadow);
+  color: var(--lg-foreground);
+  font-size: 14px;
+}
+
+.lg-select-menu [data-slot='select-item'] {
+  display: flex;
+  align-items: center;
+}
+
+.lg-select-menu [data-slot='select-item'][data-highlighted] {
+  background: var(--lg-highlight);
+}
+
+.lg-select-menu [data-slot='select-item'][data-disabled] {
+  opacity: 0.38;
+}
+
+.lg-select-check {
+  display: flex;
+  margin-inline-start: auto;
+}
+
+.lg-select-check > svg {
+  width: 16px;
+  height: 16px;
 }
 
 html,
