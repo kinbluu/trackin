@@ -59,10 +59,14 @@ export function gmailConnected(): boolean {
   return gmailToken() !== null;
 }
 
-export function disconnectGmail() {
-  // Tokens saved by earlier versions stay behind until they expire otherwise.
-  localStorage.removeItem(TOKEN_KEY);
-  cached = null;
+// Up to the version that kept the token in memory, it lived in localStorage.
+// Clear that leftover at startup so an upgraded browser stops carrying it.
+export function clearStoredGmailToken() {
+  try {
+    localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // Storage can be blocked; then there is nothing to clear.
+  }
 }
 
 export async function connectGmail(): Promise<void> {
