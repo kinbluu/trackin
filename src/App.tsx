@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react'
-import { Button, ScrollArea, TabBar, Toolbar, ToolbarTitle } from 'glisse'
+import { useState, type CSSProperties } from 'react'
+import { Button, ScrollArea, TabBar, Toolbar, ToolbarTitle, type TabBarItem } from 'glisse'
 import Budget from './screens/Budget.tsx'
 import Home from './screens/Home.tsx'
 import Import from './screens/Import.tsx'
@@ -8,18 +8,44 @@ import QuickAdd from './screens/QuickAdd.tsx'
 import { Icon } from './ui.tsx'
 
 type Tab = 'home' | 'ledger' | 'budget' | 'import'
+type Theme = 'light' | 'dark'
 
-const TABS: { value: Tab; label: string; icon: ReactNode }[] = [
+const NAV_START: TabBarItem[] = [
   { value: 'home', label: 'Ringkasan', icon: <Icon name="home" /> },
   { value: 'ledger', label: 'Transaksi', icon: <Icon name="ledger" /> },
+]
+
+const NAV_END: TabBarItem[] = [
   { value: 'budget', label: 'Anggaran', icon: <Icon name="budget" /> },
   { value: 'import', label: 'Impor', icon: <Icon name="import" /> },
 ]
+
+// The two bars and the button between them share the row: 24px of foot
+// padding, 16px of bar padding, the 44px button and 12px of gap.
+const NAV_WIDTH = { '--lg-tab-width': 'min(72px, calc((100vw - 100px) / 4))' } as CSSProperties
+
+const THEME_COLOUR = { light: '#f7f6f2', dark: '#0a0e14' }
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('home')
   const [quickAdd, setQuickAdd] = useState(false)
   const [focusTx, setFocusTx] = useState<string | null>(null)
+  const [theme, setTheme] = useState<Theme>(() => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'))
+
+  function selectTab(value: string) {
+    setTab(value as Tab)
+    setFocusTx(null)
+  }
+
+  function toggleTheme() {
+    const next: Theme = theme === 'dark' ? 'light' : 'dark'
+    document.documentElement.dataset.theme = next
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOUR[next])
+    try {
+      localStorage.setItem('trackin.theme', next)
+    } catch {}
+    setTheme(next)
+  }
 
   return (
     <div className="app">
@@ -30,11 +56,10 @@ export default function App() {
             <ToolbarTitle key="title" title="trackin" subtitle="uang pribadi" />,
             'spacer',
             <Button
-              key="add"
-              variant="filled"
-              icon={<Icon name="plus" />}
-              aria-label="Catat transaksi cepat"
-              onClick={() => setQuickAdd(true)}
+              key="theme"
+              icon={<Icon name={theme === 'dark' ? 'sun' : 'moon'} />}
+              aria-label={theme === 'dark' ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'}
+              onClick={toggleTheme}
             />,
           ]}
         />
@@ -57,17 +82,28 @@ export default function App() {
         </main>
       </ScrollArea>
 
-      <div className="app-foot">
+      <nav className="app-foot" aria-label="Navigasi utama">
         <TabBar
-          aria-label="Navigasi utama"
-          items={TABS}
+          aria-label="Ringkasan dan transaksi"
+          items={NAV_START}
           value={tab}
-          onValueChange={(value) => {
-            setTab(value as Tab)
-            setFocusTx(null)
-          }}
+          onValueChange={selectTab}
+          style={NAV_WIDTH}
         />
-      </div>
+        <Button
+          variant="filled"
+          icon={<Icon name="plus" />}
+          aria-label="Catat transaksi cepat"
+          onClick={() => setQuickAdd(true)}
+        />
+        <TabBar
+          aria-label="Anggaran dan impor"
+          items={NAV_END}
+          value={tab}
+          onValueChange={selectTab}
+          style={NAV_WIDTH}
+        />
+      </nav>
 
       {quickAdd && <QuickAdd onClose={() => setQuickAdd(false)} />}
     </div>

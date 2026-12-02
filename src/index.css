@@ -8,19 +8,24 @@
   box-sizing: border-box;
 }
 
+/* The theme is chosen in index.html before the first paint, from the saved
+   choice or the system, and lives on <html data-theme>. Glisse reads the same
+   attribute, so the controls and the page always agree. */
 :root {
   color-scheme: dark;
-  --bg: #0b0f0d;
-  --bg-soft: #0e1411;
-  --surface: #121915;
-  --surface-2: #1a231d;
-  --line: #273229;
-  --ink: #e9efea;
-  --muted: #9aaba0;
-  --accent: #57d98a;
-  --accent-dim: #173b28;
-  --on-accent: #07130b;
-  --in: #57d98a;
+  --bg: #0a0e14;
+  --bg-soft: #0d1218;
+  --surface: #11161d;
+  --surface-2: #19202a;
+  --line: #26303d;
+  --ink: #e8eef6;
+  --muted: #94a3b6;
+  /* Blue in both themes: as text on the page, as a fill under white, and
+     under the app's own dark label on a primary button. */
+  --accent: #3d8fef;
+  --accent-dim: #10304f;
+  --on-accent: #04121f;
+  --in: var(--accent);
   --out: #f07a72;
   --warn: #efb54a;
   --danger: #ef6158;
@@ -48,30 +53,28 @@
   text-rendering: optimizeLegibility;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    color-scheme: light;
-    --bg: #f7f5ef;
-    --bg-soft: #efede4;
-    --surface: #fffdf8;
-    --surface-2: #f1efe7;
-    --line: #e2ded2;
-    --ink: #161b17;
-    --muted: #5d675f;
-    --accent: #146c3a;
-    --accent-dim: #e2efe5;
-    --on-accent: #ffffff;
-    --in: #146c3a;
-    --out: #b3372f;
-    --warn: #96600a;
-    --danger: #b3372f;
-    --lg-destructive: var(--danger);
-  }
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f7f6f2;
+  --bg-soft: #eeece6;
+  --surface: #fffdf8;
+  --surface-2: #f1efe8;
+  --line: #e2ded4;
+  --ink: #16191d;
+  --muted: #5b6472;
+  --accent: #1558c0;
+  --accent-dim: #dbe7f8;
+  --on-accent: #ffffff;
+  --in: var(--accent);
+  --out: #b3372f;
+  --warn: #96600a;
+  --danger: #b3372f;
+  --lg-destructive: var(--danger);
 }
 
 /* Glisse fills a primary button with --lg-fill and labels it white; the app's
-   mint is light, so it takes the app's own on-colour instead. The rest of the
-   material is Glisse's. */
+   blue is light in the dark theme, so it takes the app's own on-colour. The
+   rest of the material is Glisse's. */
 .lg-button[data-variant='filled'] {
   color: var(--on-accent);
 }
@@ -169,7 +172,9 @@ textarea {
   inset: auto 0 0;
   z-index: 2;
   display: flex;
+  align-items: center;
   justify-content: center;
+  gap: 6px;
   padding: 0 var(--sp-3) calc(env(safe-area-inset-bottom, 0px) + 10px);
 }
 
