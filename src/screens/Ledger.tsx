@@ -1,18 +1,27 @@
-import { useMemo, useState } from 'react'
-import { CATEGORIES, categoryOf } from '../lib/categories.ts'
+import { useMemo, useState, type CSSProperties } from 'react'
+import { Button, Checkbox, SegmentedControl, Select, Sheet } from 'glisse'
+import { CATEGORY_ITEMS, categoryOf } from '../lib/categories.ts'
 import { dayLabel } from '../lib/month.ts'
 import { idr } from '../lib/money.ts'
 import { actions, useStore } from '../lib/store.ts'
-import { CategoryMark, Empty, Sheet } from '../ui.tsx'
+import { CategoryMark, Empty } from '../ui.tsx'
 
 type Filter = 'all' | 'out' | 'in' | 'internal'
 
-const FILTERS: { id: Filter; label: string }[] = [
-  { id: 'all', label: 'Semua' },
-  { id: 'out', label: 'Keluar' },
-  { id: 'in', label: 'Masuk' },
-  { id: 'internal', label: 'Transfer' },
+const FILTERS: { value: Filter; label: string }[] = [
+  { value: 'all', label: 'Semua' },
+  { value: 'out', label: 'Keluar' },
+  { value: 'in', label: 'Masuk' },
+  { value: 'internal', label: 'Transfer' },
 ]
+
+const DIRECTIONS = [
+  { value: 'out', label: 'Keluar' },
+  { value: 'in', label: 'Masuk' },
+]
+
+// Four segments are 84px each by default, wider than a phone. They share the width.
+const FIT_ROW = { '--lg-tab-width': 'min(84px, calc((100vw - 32px) / 4))' } as CSSProperties
 
 export default function Ledger({ focusId }: { focusId: string | null }) {
   const { tx } = useStore()
@@ -45,19 +54,14 @@ export default function Ledger({ focusId }: { focusId: string | null }) {
   return (
     <div className="screen">
       <h1 className="screen-title">Transaksi</h1>
-      <div className="chips" role="group" aria-label="Filter transaksi">
-        {FILTERS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={'chip' + (filter === item.id ? ' active' : '')}
-            onClick={() => setFilter(item.id)}
-            aria-pressed={filter === item.id}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl
+        aria-label="Filter transaksi"
+        items={FILTERS}
+        value={filter}
+        onValueChange={(value) => setFilter(value as Filter)}
+        size="lg"
+        style={FIT_ROW}
+      />
 
       {groups.length === 0 && (
         <Empty title="Belum ada transaksi" hint="Impor notifikasi dulu, atau catat tunai lewat tombol +." />
@@ -99,72 +103,62 @@ export default function Ledger({ focusId }: { focusId: string | null }) {
       })}
 
       {active && (
-        <Sheet title="Ubah transaksi" onClose={() => setSelected(null)}>
-          <p className="display small">{idr(active.amount)}</p>
-          <p className="footnote">
-            {active.merchant} · {active.date} · {active.source}
-          </p>
+        <Sheet
+          open
+          onOpenChange={(open) => {
+            if (!open) setSelected(null)
+          }}
+          title="Ubah transaksi"
+          closeButton
+        >
+          <div className="sheet-body">
+            <p className="display small">{idr(active.amount)}</p>
+            <p className="footnote">
+              {active.merchant} · {active.date} · {active.source}
+            </p>
 
-          <p className="label" id="edit-direction">
-            Arah
-          </p>
-          <div className="chips" role="group" aria-labelledby="edit-direction">
-            <button
-              type="button"
-              className={'chip' + (active.direction === 'out' ? ' active' : '')}
-              onClick={() => actions.update(active.id, { direction: 'out' })}
-              aria-pressed={active.direction === 'out'}
-            >
-              Keluar
-            </button>
-            <button
-              type="button"
-              className={'chip' + (active.direction === 'in' ? ' active' : '')}
-              onClick={() => actions.update(active.id, { direction: 'in' })}
-              aria-pressed={active.direction === 'in'}
-            >
-              Masuk
-            </button>
-          </div>
-
-          <p className="label" id="edit-category">
-            Kategori
-          </p>
-          <div className="chips" role="group" aria-labelledby="edit-category">
-            {CATEGORIES.map((category) => (
-              <button
-                key={category.id}
-                type="button"
-                className={'chip' + (active.category === category.id ? ' active' : '')}
-                onClick={() => actions.update(active.id, { category: category.id })}
-                aria-pressed={active.category === category.id}
-              >
-                {category.label}
-              </button>
-            ))}
-          </div>
-
-          <label className="switch-row">
-            <input
-              type="checkbox"
-              checked={active.internal}
-              onChange={(event) => actions.update(active.id, { internal: event.target.checked })}
+            <p className="label" id="edit-direction">
+              Arah
+            </p>
+            <SegmentedControl
+              aria-labelledby="edit-direction"
+              items={DIRECTIONS}
+              value={active.direction}
+              onValueChange={(value) => actions.update(active.id, { direction: value as 'out' | 'in' })}
+              size="lg"
             />
-            <span>Transfer antar-akun sendiri (tidak dihitung pengeluaran)</span>
-          </label>
 
-          {active.raw && <p className="raw">{active.raw}</p>}
+            <p className="label" id="edit-category">
+              Kategori
+            </p>
+            <Select
+              aria-labelledby="edit-category"
+              items={CATEGORY_ITEMS}
+              value={active.category}
+              onValueChange={(value) => actions.update(active.id, { category: value })}
+              size="lg"
+            />
 
-          <button
-            type="button"
-            className="btn danger"
-            onClick={() => {
-              actions.remove(active.id)
-              setSelected(null)
-            }}
-          >
-            Hapus transaksi
-          </button>
+            <label className="switch-row">
+              <Checkbox
+                checked={active.internal}
+                onCheckedChange={(checked) => actions.update(active.id, { internal: checked })}
+              />
+              <span>Transfer antar-akun sendiri (tidak dihitung pengeluaran)</span>
+            </label>
+
+            {active.raw && <p className="raw">{active.raw}</p>}
+
+            <Button
+              destructive
+              onClick={() => {
+                actions.remove(active.id)
+                setSelected(null)
+              }}
+            >
+              Hapus transaksi
+            </Button>
+          </div>
         </Sheet>
       )}
     </div>

@@ -54,3 +54,6 @@ function matches(raw: string, lower: string, keyword: string): boolean {
   const forms = [keyword.toUpperCase(), capitalised].join('|')
   return new RegExp('(^|[^A-Za-z])(' + forms + ')([^A-Za-z]|$)').test(raw)
 }
+
+/** The sources as the items a Select takes. */
+export const SOURCE_ITEMS = SOURCES.map((source) => ({ value: source.id, label: source.label }))

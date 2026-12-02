@@ -1,9 +1,14 @@
 import { useState } from 'react'
-import { CATEGORIES } from '../lib/categories.ts'
+import { Button, Input, SegmentedControl, Select, Sheet } from 'glisse'
+import { CATEGORY_ITEMS } from '../lib/categories.ts'
 import { idr } from '../lib/money.ts'
 import { todayKey } from '../lib/month.ts'
 import { actions } from '../lib/store.ts'
-import { Sheet } from '../ui.tsx'
+
+const DIRECTIONS = [
+  { value: 'out', label: 'Keluar' },
+  { value: 'in', label: 'Masuk' },
+]
 
 export default function QuickAdd({ onClose }: { onClose: () => void }) {
   const [raw, setRaw] = useState('')
@@ -31,73 +36,65 @@ export default function QuickAdd({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Sheet title="Catat cepat" onClose={onClose}>
-      <label className="label" htmlFor="quick-amount">
-        Nominal
-      </label>
-      <input
-        id="quick-amount"
-        className="amount-input"
-        inputMode="numeric"
-        value={raw}
-        onChange={(event) => setRaw(event.target.value)}
-        placeholder="0"
-      />
-      <p className="display small">{amount > 0 ? idr(amount) : 'Rp0'}</p>
+    <Sheet
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+      title="Catat cepat"
+      closeButton
+    >
+      <div className="sheet-body">
+        <label className="label" htmlFor="quick-amount">
+          Nominal
+        </label>
+        <Input
+          id="quick-amount"
+          inputMode="numeric"
+          value={raw}
+          onValueChange={setRaw}
+          placeholder="0"
+          size="lg"
+          autoFocus
+        />
+        <p className="display small">{amount > 0 ? idr(amount) : 'Rp0'}</p>
 
-      <p className="label" id="quick-direction">
-        Arah
-      </p>
-      <div className="chips" role="group" aria-labelledby="quick-direction">
-        <button
-          type="button"
-          className={'chip' + (direction === 'out' ? ' active' : '')}
-          onClick={() => setDirection('out')}
-          aria-pressed={direction === 'out'}
-        >
-          Keluar
-        </button>
-        <button
-          type="button"
-          className={'chip' + (direction === 'in' ? ' active' : '')}
-          onClick={() => setDirection('in')}
-          aria-pressed={direction === 'in'}
-        >
-          Masuk
-        </button>
+        <p className="label" id="quick-direction">
+          Arah
+        </p>
+        <SegmentedControl
+          aria-labelledby="quick-direction"
+          items={DIRECTIONS}
+          value={direction}
+          onValueChange={(value) => setDirection(value as 'out' | 'in')}
+          size="lg"
+        />
+
+        <p className="label" id="quick-category">
+          Kategori
+        </p>
+        <Select
+          aria-labelledby="quick-category"
+          items={CATEGORY_ITEMS}
+          value={category}
+          onValueChange={setCategory}
+          size="lg"
+        />
+
+        <label className="label" htmlFor="quick-note">
+          Catatan (opsional)
+        </label>
+        <Input
+          id="quick-note"
+          value={merchant}
+          onValueChange={setMerchant}
+          placeholder="misal: parkir, jajan pasar"
+        />
+
+        <Button variant="filled" onClick={save} disabled={!canSave}>
+          Simpan
+        </Button>
       </div>
-
-      <p className="label" id="quick-category">
-        Kategori
-      </p>
-      <div className="chips" role="group" aria-labelledby="quick-category">
-        {CATEGORIES.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={'chip' + (category === item.id ? ' active' : '')}
-            onClick={() => setCategory(item.id)}
-            aria-pressed={category === item.id}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-
-      <label className="label" htmlFor="quick-note">
-        Catatan (opsional)
-      </label>
-      <input
-        id="quick-note"
-        className="text-input"
-        value={merchant}
-        onChange={(event) => setMerchant(event.target.value)}
-        placeholder="misal: parkir, jajan pasar"
-      />
-
-      <button type="button" className="btn primary wide" onClick={save} disabled={!canSave}>
-        Simpan
-      </button>
     </Sheet>
   )
 }

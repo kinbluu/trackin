@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
-import { CATEGORIES, categoryOf } from '../lib/categories.ts'
+import { Button, Checkbox, Dialog, Input, Select } from 'glisse'
+import { CATEGORY_ITEMS, categoryOf } from '../lib/categories.ts'
 import { connectGmail, fetchNotificationTexts, gmailConfigured, gmailConnected } from '../lib/gmail.ts'
 import { idr } from '../lib/money.ts'
 import { dedupeKey, parseEmails, type Candidate } from '../lib/parse.ts'
-import { SOURCES, sourceLabel } from '../lib/sources.ts'
+import { SOURCE_ITEMS, sourceLabel } from '../lib/sources.ts'
 import { actions, exportJson, useStore } from '../lib/store.ts'
 import { getStatus, signIn, signOut, supabaseConfigured, subscribeStatus, pull, push } from '../lib/sync.ts'
 import { useSyncExternalStore } from 'react'
@@ -24,6 +25,7 @@ export default function Import() {
   const [keyword, setKeyword] = useState('')
   const [keywordSource, setKeywordSource] = useState('mandiri')
   const [email, setEmail] = useState('')
+  const [confirmReset, setConfirmReset] = useState(false)
   const sync = useSyncExternalStore(subscribeStatus, getStatus, getStatus)
 
   const existing = useMemo(() => {
@@ -118,12 +120,10 @@ export default function Import() {
           placeholder={SAMPLE}
         />
         <div className="row-actions">
-          <button type="button" className="btn" onClick={() => setText(SAMPLE)}>
-            Isi contoh
-          </button>
-          <button type="button" className="btn primary" onClick={() => stage(text)} disabled={text.trim().length < 4}>
+          <Button onClick={() => setText(SAMPLE)}>Isi contoh</Button>
+          <Button variant="filled" onClick={() => stage(text)} disabled={text.trim().length < 4}>
             Urai
-          </button>
+          </Button>
         </div>
         {saved > 0 && <p className="footnote ok-text">{saved} transaksi tersimpan.</p>}
       </Card>
@@ -143,19 +143,18 @@ export default function Import() {
             <label className="label" htmlFor="gmail-query">
               Kueri
             </label>
-            <input
+            <Input
               id="gmail-query"
-              className="text-input"
               value={settings.gmailQuery}
-              onChange={(event) => actions.setSettings({ gmailQuery: event.target.value })}
+              onValueChange={(value) => actions.setSettings({ gmailQuery: value })}
             />
             <div className="row-actions">
-              <button type="button" className="btn" onClick={() => { void connectGmail().catch((error: unknown) => setGmailNote(String(error))) }}>
+              <Button onClick={() => { void connectGmail().catch((error: unknown) => setGmailNote(String(error))) }}>
                 {gmailConnected() ? 'Hubungkan ulang' : 'Hubungkan'}
-              </button>
-              <button type="button" className="btn primary" onClick={() => void handleGmail()} disabled={gmailBusy}>
-                {gmailBusy ? 'Menarik…' : 'Tarik & urai'}
-              </button>
+              </Button>
+              <Button variant="filled" loading={gmailBusy} onClick={() => void handleGmail()}>
+                Tarik & urai
+              </Button>
             </div>
             {gmailNote && <p className="footnote">{gmailNote}</p>}
           </>
@@ -170,9 +169,8 @@ export default function Import() {
         <label className="label" htmlFor="own-accounts">
           Kata kunci rekening
         </label>
-        <input
+        <Input
           id="own-accounts"
-          className="text-input"
           defaultValue={settings.ownAccounts.join(', ')}
           onBlur={(event) =>
             actions.setSettings({
@@ -181,9 +179,7 @@ export default function Import() {
           }
           placeholder="misal: kinbluu, 1234567890, gopay saya"
         />
-        <button type="button" className="btn" onClick={() => actions.pairAll()}>
-          Deteksi transfer antar-akun
-        </button>
+        <Button onClick={() => actions.pairAll()}>Deteksi transfer antar-akun</Button>
       </Card>
 
       <Card>
@@ -192,35 +188,30 @@ export default function Import() {
           Pengirim yang tidak dikenali otomatis masuk "Lainnya". Tambahkan kata kunci khas bank atau dompetmu di sini.
         </p>
         <div className="rule-row">
-          <label className="label" htmlFor="rule-keyword">
-            Kata kunci
-          </label>
-          <label className="label" htmlFor="rule-source">
-            Sumber
-          </label>
-          <input
-            id="rule-keyword"
-            className="text-input"
-            value={keyword}
-            onChange={(event) => setKeyword(event.target.value)}
-            placeholder="misal: livin"
-          />
-          <select
-            id="rule-source"
-            className="select"
-            value={keywordSource}
-            onChange={(event) => setKeywordSource(event.target.value)}
-          >
-            {SOURCES.map((source) => (
-              <option key={source.id} value={source.id}>
-                {source.label}
-              </option>
-            ))}
-          </select>
+          <div className="field">
+            <label className="label" htmlFor="rule-keyword">
+              Kata kunci
+            </label>
+            <Input
+              id="rule-keyword"
+              value={keyword}
+              onValueChange={setKeyword}
+              placeholder="misal: livin"
+            />
+          </div>
+          <div className="field">
+            <label className="label" htmlFor="rule-source">
+              Sumber
+            </label>
+            <Select
+              id="rule-source"
+              items={SOURCE_ITEMS}
+              value={keywordSource}
+              onValueChange={setKeywordSource}
+            />
+          </div>
         </div>
-        <button
-          type="button"
-          className="btn"
+        <Button
           disabled={keyword.trim().length < 2}
           onClick={() => {
             actions.setSettings({
@@ -230,7 +221,7 @@ export default function Import() {
           }}
         >
           Tambah aturan
-        </button>
+        </Button>
         {rules.length > 0 && (
           <ul className="rule-list">
             {rules.map(([rule, source]) => (
@@ -238,9 +229,8 @@ export default function Import() {
                 <span>
                   {rule} → {sourceLabel(source)}
                 </span>
-                <button
-                  type="button"
-                  className="link-btn"
+                <Button
+                  size="sm"
                   onClick={() => {
                     const next = { ...settings.sourceKeywords }
                     delete next[rule]
@@ -248,7 +238,7 @@ export default function Import() {
                   }}
                 >
                   hapus
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -262,12 +252,11 @@ export default function Import() {
             {drafts.map((draft, index) => (
               <li key={draft.key + index}>
                 <label className="preview-row">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={draft.checked}
-                    onChange={(event) => {
+                    onCheckedChange={(checked) => {
                       const next = [...drafts]
-                      next[index] = { ...draft, checked: event.target.checked }
+                      next[index] = { ...draft, checked }
                       setDrafts(next)
                     }}
                   />
@@ -286,29 +275,23 @@ export default function Import() {
                     {idr(draft.amount)}
                   </span>
                 </label>
-                <select
-                  className="select"
+                <Select
+                  aria-label={'Kategori untuk ' + draft.merchant}
+                  items={CATEGORY_ITEMS}
                   value={draft.category}
-                  onChange={(event) => {
+                  onValueChange={(value) => {
                     const next = [...drafts]
-                    next[index] = { ...draft, category: event.target.value }
+                    next[index] = { ...draft, category: value }
                     setDrafts(next)
                   }}
-                  aria-label={'Kategori untuk ' + draft.merchant}
-                >
-                  {CATEGORIES.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                />
                 <p className="footnote">{categoryOf(draft.category).label} terpilih otomatis dari teks.</p>
               </li>
             ))}
           </ul>
-          <button type="button" className="btn primary" onClick={handleSave} disabled={checkedCount === 0}>
+          <Button variant="filled" onClick={handleSave} disabled={checkedCount === 0}>
             Simpan {checkedCount} transaksi
-          </button>
+          </Button>
         </Card>
       )}
 
@@ -347,16 +330,10 @@ export default function Import() {
                   {sync.lastSync ? ' · terakhir ' + new Date(sync.lastSync).toLocaleTimeString('id-ID') : ''}
                 </p>
                 <div className="row-actions">
-                  <button type="button" className="btn" onClick={() => void pull()}>
-                    Tarik sekarang
-                  </button>
-                  <button type="button" className="btn" onClick={() => void push()}>
-                    Kirim sekarang
-                  </button>
+                  <Button onClick={() => void pull()}>Tarik sekarang</Button>
+                  <Button onClick={() => void push()}>Kirim sekarang</Button>
                 </div>
-                <button type="button" className="btn" onClick={() => void signOut()}>
-                  Keluar
-                </button>
+                <Button onClick={() => void signOut()}>Keluar</Button>
               </>
             ) : (
               <>
@@ -364,16 +341,20 @@ export default function Import() {
                 <label className="label" htmlFor="sync-email">
                   Email
                 </label>
-                <input
+                <Input
                   id="sync-email"
-                  className="text-input"
                   value={email}
-                  onChange={(event) => setEmail(event.target.value)}
+                  onValueChange={setEmail}
                   placeholder="email"
                 />
-                <button type="button" className="btn primary" onClick={() => void signIn(email)} disabled={sync.busy || !email.includes('@')}>
+                <Button
+                  variant="filled"
+                  loading={sync.busy}
+                  onClick={() => void signIn(email)}
+                  disabled={!email.includes('@')}
+                >
                   Kirim tautan masuk
-                </button>
+                </Button>
                 <p className="footnote">{sync.message}</p>
               </>
             )}
@@ -384,10 +365,9 @@ export default function Import() {
       <Card>
         <SectionTitle>Pengaturan</SectionTitle>
         <label className="switch-row">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={settings.countInternal}
-            onChange={(event) => actions.setSettings({ countInternal: event.target.checked })}
+            onCheckedChange={(checked) => actions.setSettings({ countInternal: checked })}
           />
           <span>Hitung transfer antar-akun sebagai pengeluaran</span>
         </label>
@@ -395,24 +375,37 @@ export default function Import() {
           Matikan (default) supaya top-up saldo, tarik tunai, dan bayar kartu kredit tidak dihitung dua kali.
         </p>
         <div className="row-actions">
-          <button type="button" className="btn" onClick={download}>
-            Ekspor JSON
-          </button>
-          <button
-            type="button"
-            className="btn danger"
-            onClick={() => {
-              if (window.confirm('Hapus semua transaksi dan anggaran di perangkat ini?')) actions.reset()
-            }}
-          >
+          <Button onClick={download}>Ekspor JSON</Button>
+          <Button destructive onClick={() => setConfirmReset(true)}>
             Hapus semua data
-          </button>
+          </Button>
         </div>
         <p className="footnote">
           Data tersimpan di perangkat ini dan, kalau Supabase aktif, di project Supabase-mu. Pasang ke home screen
           (Safari: Bagikan → Tambah ke Layar Utama, Chrome: menu → Instal aplikasi) supaya tidak hilang saat tab ditutup.
         </p>
       </Card>
+
+      <Dialog
+        open={confirmReset}
+        onOpenChange={setConfirmReset}
+        title="Hapus semua data?"
+        description="Semua transaksi dan anggaran di perangkat ini dihapus, dan tidak bisa dikembalikan."
+        actions={
+          <>
+            <Button onClick={() => setConfirmReset(false)}>Batal</Button>
+            <Button
+              destructive
+              onClick={() => {
+                actions.reset()
+                setConfirmReset(false)
+              }}
+            >
+              Hapus semua
+            </Button>
+          </>
+        }
+      />
     </div>
   )
 }

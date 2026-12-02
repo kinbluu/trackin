@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Button } from 'glisse'
 import { categoryOf } from '../lib/categories.ts'
 import { dayLabel, currentMonth, monthLabel, shiftMonth } from '../lib/month.ts'
 import { idr, idrShort } from '../lib/money.ts'
@@ -35,13 +36,9 @@ export default function Home({ onGoImport, onOpenTx }: Props) {
     <div className="screen">
       <h1 className="sr-only">Ringkasan</h1>
       <div className="month-nav">
-        <button type="button" className="icon-btn" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Bulan sebelumnya">
-          <Icon name="left" size={18} />
-        </button>
+        <Button icon={<Icon name="left" />} aria-label="Bulan sebelumnya" onClick={() => setMonth(shiftMonth(month, -1))} />
         <span className="month-label">{monthLabel(month)}</span>
-        <button type="button" className="icon-btn" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Bulan berikutnya">
-          <Icon name="right" size={18} />
-        </button>
+        <Button icon={<Icon name="right" />} aria-label="Bulan berikutnya" onClick={() => setMonth(shiftMonth(month, 1))} />
       </div>
 
       <section className="hero">
@@ -86,7 +83,7 @@ export default function Home({ onGoImport, onOpenTx }: Props) {
       )}
 
       {alerts.length > 0 && (
-        <Card className="alert-card">
+        <Card>
           <SectionTitle>Anggaran</SectionTitle>
           {alerts.map((item) => {
             const category = categoryOf(item.categoryId)
@@ -111,9 +108,9 @@ export default function Home({ onGoImport, onOpenTx }: Props) {
           title="Belum ada transaksi bulan ini"
           hint="Tempel notifikasi transaksi dari email, atau catat tunai dengan tombol +."
         >
-          <button type="button" className="btn primary" onClick={onGoImport}>
+          <Button variant="filled" onClick={onGoImport}>
             Impor dari notifikasi
-          </button>
+          </Button>
         </Empty>
       )}
 

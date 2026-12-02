@@ -1,18 +1,19 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Button, ScrollArea, TabBar, Toolbar, ToolbarTitle } from 'glisse'
 import Budget from './screens/Budget.tsx'
 import Home from './screens/Home.tsx'
 import Import from './screens/Import.tsx'
 import Ledger from './screens/Ledger.tsx'
 import QuickAdd from './screens/QuickAdd.tsx'
-import { Icon, type IconName } from './ui.tsx'
+import { Icon } from './ui.tsx'
 
 type Tab = 'home' | 'ledger' | 'budget' | 'import'
 
-const TABS: { id: Tab; label: string; icon: IconName }[] = [
-  { id: 'home', label: 'Ringkasan', icon: 'home' },
-  { id: 'ledger', label: 'Transaksi', icon: 'ledger' },
-  { id: 'budget', label: 'Anggaran', icon: 'budget' },
-  { id: 'import', label: 'Impor', icon: 'import' },
+const TABS: { value: Tab; label: string; icon: ReactNode }[] = [
+  { value: 'home', label: 'Ringkasan', icon: <Icon name="home" /> },
+  { value: 'ledger', label: 'Transaksi', icon: <Icon name="ledger" /> },
+  { value: 'budget', label: 'Anggaran', icon: <Icon name="budget" /> },
+  { value: 'import', label: 'Impor', icon: <Icon name="import" /> },
 ]
 
 export default function App() {
@@ -20,62 +21,53 @@ export default function App() {
   const [quickAdd, setQuickAdd] = useState(false)
   const [focusTx, setFocusTx] = useState<string | null>(null)
 
-  function renderTab(item: (typeof TABS)[number]) {
-    return (
-      <button
-        key={item.id}
-        type="button"
-        className={'nav-btn' + (tab === item.id ? ' active' : '')}
-        onClick={() => {
-          setTab(item.id)
-          setFocusTx(null)
-        }}
-        aria-current={tab === item.id ? 'page' : undefined}
-      >
-        <span className="nav-icon">
-          <Icon name={item.icon} />
-        </span>
-        <span className="nav-label">{item.label}</span>
-      </button>
-    )
-  }
-
   return (
     <div className="app">
-      <header className="topbar">
-        <span className="brand">trackin</span>
-        <span className="topbar-sub">uang pribadi</span>
+      <header className="app-bar">
+        <Toolbar
+          aria-label="trackin"
+          items={[
+            <ToolbarTitle key="title" title="trackin" subtitle="uang pribadi" />,
+            'spacer',
+            <Button
+              key="add"
+              variant="filled"
+              icon={<Icon name="plus" />}
+              aria-label="Catat transaksi cepat"
+              onClick={() => setQuickAdd(true)}
+            />,
+          ]}
+        />
       </header>
 
-      <main className="content">
-        {tab === 'home' && (
-          <Home
-            onGoImport={() => setTab('import')}
-            onOpenTx={(id) => {
-              setFocusTx(id)
-              setTab('ledger')
-            }}
-          />
-        )}
-        {tab === 'ledger' && <Ledger key={focusTx ?? 'all'} focusId={focusTx} />}
-        {tab === 'budget' && <Budget />}
-        {tab === 'import' && <Import />}
-      </main>
+      <ScrollArea className="app-scroll" bar="var(--bar-h)" foot="var(--foot-h)">
+        <main className="content" data-glisse-backdrop="">
+          {tab === 'home' && (
+            <Home
+              onGoImport={() => setTab('import')}
+              onOpenTx={(id) => {
+                setFocusTx(id)
+                setTab('ledger')
+              }}
+            />
+          )}
+          {tab === 'ledger' && <Ledger key={focusTx ?? 'all'} focusId={focusTx} />}
+          {tab === 'budget' && <Budget />}
+          {tab === 'import' && <Import />}
+        </main>
+      </ScrollArea>
 
-      <nav className="nav" aria-label="Navigasi utama">
-        {TABS.slice(0, 2).map((item) => renderTab(item))}
-        <button
-          type="button"
-          className="nav-add"
-          onClick={() => setQuickAdd(true)}
-          aria-label="Catat transaksi cepat"
-        >
-          <span>
-            <Icon name="plus" size={22} />
-          </span>
-        </button>
-        {TABS.slice(2).map((item) => renderTab(item))}
-      </nav>
+      <div className="app-foot">
+        <TabBar
+          aria-label="Navigasi utama"
+          items={TABS}
+          value={tab}
+          onValueChange={(value) => {
+            setTab(value as Tab)
+            setFocusTx(null)
+          }}
+        />
+      </div>
 
       {quickAdd && <QuickAdd onClose={() => setQuickAdd(false)} />}
     </div>

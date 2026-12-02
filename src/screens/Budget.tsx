@@ -1,3 +1,4 @@
+import { Input } from 'glisse'
 import { CATEGORIES } from '../lib/categories.ts'
 import { currentMonth, monthLabel } from '../lib/month.ts'
 import { idr, idrShort } from '../lib/money.ts'
@@ -36,13 +37,15 @@ export default function Budget() {
                 </div>
                 <div className="budget-input">
                   <span className="prefix">Rp</span>
-                  <input
+                  <Input
                     id={'budget-' + category.id}
-                    type="text"
                     inputMode="numeric"
                     placeholder="0"
                     value={limit > 0 ? limit.toLocaleString('id-ID') : ''}
-                    onChange={(event) => actions.setBudget(category.id, Number(event.target.value.replace(/\D/g, '')) || 0)}
+                    onValueChange={(value) =>
+                      actions.setBudget(category.id, Number(value.replace(/\D/g, '')) || 0)
+                    }
+                    size="lg"
                   />
                 </div>
                 <div className="row-between footnote">

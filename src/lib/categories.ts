@@ -58,3 +58,6 @@ export function categoryOf(id: string): Category {
   const found = CATEGORIES.find((category) => category.id === id)
   return found ?? CATEGORIES[CATEGORIES.length - 1]
 }
+
+/** The categories as the items a Select takes. */
+export const CATEGORY_ITEMS = CATEGORIES.map((category) => ({ value: category.id, label: category.label }))
