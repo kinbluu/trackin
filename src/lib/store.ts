@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { Budgets, Settings, State, Tx } from "./types.ts";
 import { pairTransfers } from "./transfer.ts";
+import { livinTimeOf } from "./parse.ts";
 
 const KEY = "trackin.v1";
 const SETTINGS_KEY = "trackin.settings.v1";
@@ -44,7 +45,10 @@ function load(): State {
 
 function normalizeTx(item: Tx): Tx {
   const updatedAt = item.updatedAt ?? item.createdAt ?? Date.now();
-  return { ...item, updatedAt, createdAt: item.createdAt ?? updatedAt };
+  const time = item.time ?? (item.source === "mandiri" && item.raw
+    ? livinTimeOf(item.raw)
+    : undefined);
+  return { ...item, time, updatedAt, createdAt: item.createdAt ?? updatedAt };
 }
 
 let state: State = load();
@@ -160,7 +164,7 @@ export const actions = {
       if (deleted.has(item.id)) continue;
       const local = byId.get(item.id);
       if (!local || item.updatedAt > local.updatedAt) {
-        byId.set(item.id, { ...item, raw: local?.raw });
+        byId.set(item.id, { ...item, time: item.time ?? local?.time, raw: local?.raw });
       }
     }
     const tx = pairTransfers([...byId.values()], state.settings.ownAccounts);

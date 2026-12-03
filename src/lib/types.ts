@@ -3,6 +3,7 @@ export type Direction = "in" | "out";
 export type Tx = {
   id: string;
   date: string;
+  time?: string;
   amount: number;
   direction: Direction;
   merchant: string;

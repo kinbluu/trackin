@@ -72,6 +72,7 @@ export default function Import() {
     const checked = drafts.filter((draft) => draft.checked);
     const items = checked.map((draft) => ({
       date: draft.date,
+      time: draft.time,
       amount: draft.amount,
       direction: draft.direction,
       merchant: draft.merchant,
@@ -425,7 +426,8 @@ function PreviewCard({
                   )}
                 </span>
                 <span className="tx-meta">
-                  {draft.date} · {sourceLabel(draft.source)}
+                  {draft.date}
+                  {draft.time && ` · ${draft.time}`} · {sourceLabel(draft.source)}
                   {draft.internal ? " · transfer" : ""}
                 </span>
               </span>

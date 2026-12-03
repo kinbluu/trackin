@@ -114,10 +114,7 @@ export function parseNotifications(
     const { text, html, from } = notification;
     const sender = (/<([^<>]+)>/.exec(from)?.[1] ?? from).trim();
     const mandiriSender = /^[^\s@]+@(?:[a-z0-9-]+\.)*bankmandiri\.co\.id$/i.test(sender);
-    const livinQr = /pembayaran berhasil/i.test(text) &&
-      /detail transaksi anda dengan qr\b/i.test(text);
-
-    if (livinQr) {
+    if (isLivinQr(text)) {
       const merchant = /^penerima\b[ \t]*:?[ \t]*\n?[ \t]*([^\n]+)$/im.exec(text)?.[1].trim();
       const amountText = /^nominal transaksi[ \t]*:?[ \t]*\n?[ \t]*(rp\.?[ \t]*[\d.,]+)$/im.exec(text)?.[1];
       const dateText = /^tanggal[ \t]*:?[ \t]*\n?[ \t]*(\d[^\n]*)$/im.exec(text)?.[1];
@@ -129,6 +126,7 @@ export function parseNotifications(
       }
       result.items.push({
         date,
+        time: livinTimeOf(text),
         amount,
         direction: "out",
         merchant,
@@ -148,6 +146,19 @@ export function parseNotifications(
     result.skipped.push(...parsed.skipped);
   }
   return result;
+}
+
+function isLivinQr(text: string): boolean {
+  return /pembayaran berhasil/i.test(text) && /detail transaksi anda dengan qr\b/i.test(text);
+}
+
+export function livinTimeOf(text: string): string | undefined {
+  if (!isLivinQr(text)) return undefined;
+  const match = /\bjam[ \t]*:?[ \t]*\n?[ \t]*([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?(?:[ \t]+(WITA|WIT|WIB)\b)?(?![\d:])/i.exec(text);
+  if (!match) return undefined;
+  const [, hour, minute, second, zone] = match;
+  const clock = second ? `${hour}:${minute}:${second}` : `${hour}:${minute}`;
+  return zone ? `${clock} ${zone.toUpperCase()}` : clock;
 }
 
 export function dedupeKey(

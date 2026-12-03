@@ -115,6 +115,7 @@ export default function Ledger({
                         <span className="tx-merchant">{item.merchant}</span>
                         <span className="tx-meta">
                           {category.label} · {item.source}
+                          {item.time && ` · ${item.time}`}
                           {item.internal ? " · transfer" : ""}
                         </span>
                       </span>
@@ -156,7 +157,8 @@ export default function Ledger({
           <div className="sheet-body">
             <p className="display small">{idr(active.amount)}</p>
             <p className="footnote">
-              {active.merchant} · {active.date} · {active.source}
+              {active.merchant} · {active.date}
+              {active.time && ` · ${active.time}`} · {active.source}
             </p>
 
             <p className="label" id="edit-direction">

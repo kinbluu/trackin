@@ -26,6 +26,7 @@ export type SyncStatus = {
 type Row = {
   id: string;
   date: string;
+  transaction_time: string | null;
   amount: number;
   direction: string;
   merchant: string;
@@ -128,7 +129,7 @@ export async function signOut() {
 let timer: number | undefined;
 let syncing = false;
 const TRANSACTION_COLUMNS =
-  "id,date,amount,direction,merchant,category,internal,source,transfer_override,pair_id,created_at,updated_at";
+  "id,date,transaction_time,amount,direction,merchant,category,internal,source,transfer_override,pair_id,created_at,updated_at";
 
 function schedulePush() {
   window.clearTimeout(timer);
@@ -233,6 +234,7 @@ function toRow(item: Tx): Row {
   return {
     id: item.id,
     date: item.date,
+    transaction_time: item.time ?? null,
     amount: Math.round(item.amount),
     direction: item.direction,
     merchant: item.merchant,
@@ -250,6 +252,7 @@ function fromRow(row: Row): Tx {
   return {
     id: row.id,
     date: row.date,
+    time: row.transaction_time ?? undefined,
     amount: row.amount,
     direction: row.direction === "in" ? "in" : "out",
     merchant: row.merchant,

@@ -8,6 +8,7 @@ create table if not exists public.transactions (
   id uuid primary key,
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   date date not null,
+  transaction_time text,
   amount bigint not null,
   direction text not null check (direction in ('in', 'out')),
   merchant text not null,
@@ -32,6 +33,7 @@ create policy "transactions are private" on public.transactions
 
 alter table public.transactions alter column user_id set default auth.uid();
 alter table public.transactions add column if not exists transfer_override boolean;
+alter table public.transactions add column if not exists transaction_time text;
 alter table public.transactions drop column if exists raw;
 drop table if exists public.app_state;
 
