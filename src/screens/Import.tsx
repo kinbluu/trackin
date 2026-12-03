@@ -5,12 +5,18 @@ import { Textarea } from "@ui-sdk/react/textarea";
 import { CATEGORY_ITEMS, categoryOf } from "../lib/categories.ts";
 import {
   connectGmail,
-  fetchNotificationTexts,
+  fetchNotifications,
   gmailConfigured,
   gmailConnected,
 } from "../lib/gmail.ts";
 import { idr } from "../lib/money.ts";
-import { dedupeKey, parseEmails, type Candidate } from "../lib/parse.ts";
+import {
+  dedupeKey,
+  parseEmails,
+  parseNotifications,
+  type Candidate,
+  type ParseResult,
+} from "../lib/parse.ts";
 import { SOURCE_ITEMS, sourceLabel } from "../lib/sources.ts";
 import { actions, exportJson, useStore } from "../lib/store.ts";
 import {
@@ -50,10 +56,7 @@ export default function Import() {
     return keys;
   }, [tx]);
 
-  function stage(input: string) {
-    const result = parseEmails(input, {
-      customSources: settings.sourceKeywords,
-    });
+  function stage(result: ParseResult) {
     setDrafts(
       result.items.map((item) => ({
         ...item,
@@ -91,7 +94,7 @@ export default function Import() {
       <PasteCard
         text={text}
         onTextChange={setText}
-        onStage={() => stage(text)}
+        onStage={() => stage(parseEmails(text, { customSources: settings.sourceKeywords }))}
         saved={saved}
       />
 
@@ -184,7 +187,7 @@ function PasteCard({ text, onTextChange, onStage, saved }: PasteCardProps) {
   );
 }
 
-function GmailCard({ onStage }: { onStage: (input: string) => void }) {
+function GmailCard({ onStage }: { onStage: (result: ParseResult) => void }) {
   const { settings } = useStore();
   const [gmailBusy, setGmailBusy] = useState(false);
   const [gmailNote, setGmailNote] = useState("");
@@ -194,15 +197,17 @@ function GmailCard({ onStage }: { onStage: (input: string) => void }) {
     setGmailNote("");
     try {
       if (!gmailConnected()) await connectGmail();
-      const texts = await fetchNotificationTexts(settings.gmailQuery);
-      if (texts.length === 0) {
+      const notifications = await fetchNotifications(settings.gmailQuery);
+      if (notifications.length === 0) {
         setGmailNote(
           "Tidak ada email yang cocok dengan kueri itu. Longgarkan kata kuncinya.",
         );
       } else {
-        onStage(texts.join("\n\n"));
+        onStage(
+          parseNotifications(notifications, { customSources: settings.sourceKeywords }),
+        );
         setGmailNote(
-          texts.length + " email ditarik. Periksa pratinjau di bawah.",
+          notifications.length + " email ditarik. Periksa pratinjau di bawah.",
         );
       }
     } catch (error) {

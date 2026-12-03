@@ -3,6 +3,7 @@ import { categorize } from "./categories.ts";
 import { parseAmount } from "./money.ts";
 import { todayKey } from "./month.ts";
 import { detectSource } from "./sources.ts";
+import type { Notification } from "./gmail.ts";
 
 export type Candidate = Omit<Tx, "id" | "createdAt" | "updatedAt"> & {
   key: string;
@@ -100,6 +101,53 @@ export function parseEmails(
   }
 
   return { items, skipped };
+}
+
+export function parseNotifications(
+  notifications: Notification[],
+  options: ParseOptions = {},
+): ParseResult {
+  const result: ParseResult = { items: [], skipped: [] };
+  const today = options.today ?? todayKey();
+
+  for (const notification of notifications) {
+    const { text, html, from } = notification;
+    const sender = (/<([^<>]+)>/.exec(from)?.[1] ?? from).trim();
+    const mandiriSender = /^[^\s@]+@(?:[a-z0-9-]+\.)*bankmandiri\.co\.id$/i.test(sender);
+    const livinQr = /pembayaran berhasil/i.test(text) &&
+      /detail transaksi anda dengan qr\b/i.test(text);
+
+    if (livinQr) {
+      const merchant = /^penerima\b[ \t]*:?[ \t]*\n?[ \t]*([^\n]+)$/im.exec(text)?.[1].trim();
+      const amountText = /^nominal transaksi[ \t]*:?[ \t]*\n?[ \t]*(rp\.?[ \t]*[\d.,]+)$/im.exec(text)?.[1];
+      const dateText = /^tanggal[ \t]*:?[ \t]*\n?[ \t]*(\d[^\n]*)$/im.exec(text)?.[1];
+      const amount = amountText ? parseAmount(amountText) : null;
+      const date = dateText ? scanDate(dateText, today) : null;
+      if (!merchant || amount === null || !date) {
+        result.skipped.push(trimBlock(text));
+        continue;
+      }
+      result.items.push({
+        date,
+        amount,
+        direction: "out",
+        merchant,
+        category: categorize(merchant),
+        internal: false,
+        source: "mandiri",
+        raw: trimBlock(text),
+        key: dedupeKey(date, amount, "out", merchant),
+      });
+      continue;
+    }
+
+    const parsed = parseEmails(html ? text.replace(/\s+/g, " ") : text, options);
+    for (const item of parsed.items) {
+      result.items.push(mandiriSender ? { ...item, source: "mandiri" } : item);
+    }
+    result.skipped.push(...parsed.skipped);
+  }
+  return result;
 }
 
 export function dedupeKey(

@@ -34,12 +34,18 @@ type StoredToken = {
 type MessagePart = {
   mimeType?: string;
   body?: { data?: string };
+  headers?: { name: string; value: string }[];
   parts?: MessagePart[];
 };
 
 type Message = {
   payload?: MessagePart;
-  snippet?: string;
+};
+
+export type Notification = {
+  text: string;
+  html: boolean;
+  from: string;
 };
 
 export function gmailConfigured(): boolean {
@@ -124,10 +130,10 @@ function loadGis(): Promise<void> {
   });
 }
 
-export async function fetchNotificationTexts(
+export async function fetchNotifications(
   query: string,
   limit = 20,
-): Promise<string[]> {
+): Promise<Notification[]> {
   const token = gmailToken();
   if (!token) throw new Error("Gmail belum terhubung");
 
@@ -146,7 +152,7 @@ export async function fetchNotificationTexts(
   const list = (await listResponse.json()) as { messages?: { id: string }[] };
   const ids = (list.messages ?? []).map((message) => message.id);
 
-  const texts = await Promise.all(
+  const notifications = await Promise.all(
     ids.map(async (id) => {
       const messageResponse = await fetch(
         "https://gmail.googleapis.com/gmail/v1/users/me/messages/" +
@@ -154,30 +160,30 @@ export async function fetchNotificationTexts(
           "?format=full",
         { headers: { Authorization: "Bearer " + token.accessToken } },
       );
-      if (!messageResponse.ok) return "";
-      const message = (await messageResponse.json()) as Message;
-      return extractText(message.payload).trim();
+      if (!messageResponse.ok) return null;
+      const { payload } = (await messageResponse.json()) as Message;
+      const content = extractContent(payload);
+      if (!content) return null;
+      const from = payload?.headers?.find(
+        (header) => header.name.toLowerCase() === "from",
+      )?.value ?? "";
+      return { ...content, from };
     }),
   );
 
-  return texts.filter(Boolean);
+  return notifications.filter((item) => item !== null);
 }
 
-export function extractText(part?: MessagePart): string {
-  if (!part) return "";
-  if (part.mimeType === "text/plain" && part.body?.data)
-    return decode(part.body.data);
-  if (part.parts) {
-    const plain = part.parts
-      .filter((child) => child.mimeType === "text/plain")
-      .map((child) => extractText(child))
-      .join("\n");
-    if (plain.trim()) return plain;
-    return part.parts.map((child) => extractText(child)).join("\n");
+function extractContent(part?: MessagePart): Omit<Notification, "from"> | null {
+  if (!part) return null;
+  const text = part.body?.data ? decode(part.body.data).trim() : "";
+  if (text && part.mimeType === "text/plain") return { text, html: false };
+  if (text && part.mimeType === "text/html") {
+    const extracted = htmlToText(text);
+    return extracted ? { text: extracted, html: true } : null;
   }
-  if (part.mimeType === "text/html" && part.body?.data)
-    return stripHtml(decode(part.body.data));
-  return "";
+  const children = part.parts?.map(extractContent).filter((item) => item !== null);
+  return children?.find((item) => !item.html) ?? children?.[0] ?? null;
 }
 
 function decode(data: string): string {
@@ -194,14 +200,20 @@ function decode(data: string): string {
   }
 }
 
-function stripHtml(html: string): string {
-  return html
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/\s+/g, " ");
+function htmlToText(html: string): string {
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  const { content } = template;
+  content.querySelectorAll("style, script, title, noscript").forEach((node) => node.remove());
+  content.querySelectorAll("br").forEach((node) => node.replaceWith("\n"));
+  content.querySelectorAll("td, th").forEach((node) => node.append("\t"));
+  content.querySelectorAll("address, div, h1, h2, h3, li, p, tr").forEach((node) => {
+    node.prepend("\n");
+    node.append("\n");
+  });
+  return (content.textContent ?? "")
+    .split("\n")
+    .map((line) => line.replace(/[^\S\n]+/g, " ").trim())
+    .filter(Boolean)
+    .join("\n");
 }
