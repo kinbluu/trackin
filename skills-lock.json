@@ -7,6 +7,13 @@
       "source": "0kzh/glisse",
       "sourceType": "github"
     },
+    "goey-toast": {
+      "commit": "6b877dde476c0bf7bd5b03843a5dfa64ce4feddc",
+      "computedHash": "0c2116232df8a2ee26a38bf58cf597dc52c53de2125682c914169ff8ad18c3b7",
+      "skillPath": "skills/goey-toast/SKILL.md",
+      "source": "anl331/goey-toast",
+      "sourceType": "github"
+    },
     "modern-web-guidance": {
       "commit": "9eb7c2884b645e85d6da1731fcaa96f5146f01a6",
       "computedHash": "3bbe99737af239ef4acf33763f7cdf2c9695a0f9a46d07597908a264708d7002",
