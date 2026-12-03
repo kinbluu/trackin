@@ -135,7 +135,7 @@ export default function Home({ onGoImport, onOpenTx }: Props) {
       {!summary.hasData && (
         <Empty
           title="Belum ada transaksi bulan ini"
-          hint="Tempel notifikasi transaksi dari email, atau catat tunai dengan tombol +."
+          hint="Tempel notifikasi transaksi dari email, atau catat tunai lewat tombol +."
         >
           <Button variant="filled" onClick={onGoImport}>
             Impor dari notifikasi

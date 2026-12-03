@@ -1,6 +1,7 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
   Button,
+  Glass,
   ScrollArea,
   TabBar,
   Toolbar,
@@ -17,23 +18,46 @@ import { Icon } from "./components/Icon.tsx";
 type Tab = "home" | "ledger" | "budget" | "import";
 type Theme = "light" | "dark";
 
-const NAV_START: TabBarItem[] = [
-  { value: "home", label: "Ringkasan", icon: <Icon name="home" /> },
-  { value: "ledger", label: "Transaksi", icon: <Icon name="ledger" /> },
+const NAV: { label: string; items: TabBarItem[] }[] = [
+  {
+    label: "Ringkasan dan Transaksi",
+    items: [
+      { value: "home", label: "Ringkasan", icon: <Icon name="home" /> },
+      { value: "ledger", label: "Transaksi", icon: <Icon name="ledger" /> },
+    ],
+  },
+  {
+    label: "Anggaran dan Impor",
+    items: [
+      { value: "budget", label: "Anggaran", icon: <Icon name="budget" /> },
+      { value: "import", label: "Impor", icon: <Icon name="import" /> },
+    ],
+  },
 ];
-
-const NAV_END: TabBarItem[] = [
-  { value: "budget", label: "Anggaran", icon: <Icon name="budget" /> },
-  { value: "import", label: "Impor", icon: <Icon name="import" /> },
-];
-
-// The two bars and the button between them share the row: 24px of foot
-// padding, 16px of bar padding, the 44px button and 12px of gap.
-const NAV_WIDTH = {
-  "--lg-tab-width": "min(72px, calc((100vw - 100px) / 4))",
-} as CSSProperties;
 
 const THEME_COLOUR = { light: "#f7f6f2", dark: "#0a0e14" };
+
+function moveBetweenTabGroups(event: KeyboardEvent<HTMLDivElement>) {
+  const { key, currentTarget, target } = event;
+  if (key !== "ArrowLeft" && key !== "ArrowRight" && key !== "Home" && key !== "End") return;
+
+  const tabs = Array.from(
+    currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('button[role="tab"]') ?? [],
+  );
+  const index = tabs.indexOf(target as HTMLButtonElement);
+  if (index < 0) return;
+
+  const offset = key === "ArrowLeft" ? -1 : 1;
+  const next = key === "Home" ? tabs[0]
+    : key === "End" ? tabs[tabs.length - 1]
+    : tabs[(index + tabs.length + offset) % tabs.length];
+  if (currentTarget.contains(next)) return;
+
+  event.preventDefault();
+  event.stopPropagation();
+  next.click();
+  next.focus();
+}
 
 export default function App() {
   const [tab, setTab] = useState<Tab>("home");
@@ -42,6 +66,13 @@ export default function App() {
   const [theme, setTheme] = useState<Theme>(() =>
     document.documentElement.dataset.theme === "light" ? "light" : "dark",
   );
+  const quickAddButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!quickAdd) return;
+    const button = quickAddButton.current;
+    return () => button?.focus({ preventScroll: true });
+  }, [quickAdd]);
 
   function selectTab(value: string) {
     setTab(value as Tab);
@@ -144,29 +175,33 @@ export default function App() {
         </main>
       </ScrollArea>
 
-      <nav className="app-foot" aria-label="Navigasi utama">
-        <TabBar
-          aria-label="Ringkasan dan transaksi"
-          items={NAV_START}
-          value={tab}
-          onValueChange={selectTab}
-          style={NAV_WIDTH}
-        />
+      <div className="app-foot">
+        <nav className="app-foot-tabs" aria-label="Navigasi utama">
+          <Glass className="app-foot-glass" aria-hidden="true" />
+          {NAV.map(({ label, items }) => (
+            <TabBar
+              key={label}
+              aria-label={label}
+              items={items}
+              value={tab}
+              onValueChange={selectTab}
+              onKeyDownCapture={moveBetweenTabGroups}
+            />
+          ))}
+        </nav>
         <Button
-          className="tap"
-          variant="filled"
+          ref={quickAddButton}
+          className="tap app-quick-add"
+          aria-label="Catat cepat"
+          aria-haspopup="dialog"
           icon={<Icon name="plus" />}
-          aria-label="Catat transaksi cepat"
+          size="lg"
+          variant="filled"
           onClick={() => setQuickAdd(true)}
-        />
-        <TabBar
-          aria-label="Anggaran dan impor"
-          items={NAV_END}
-          value={tab}
-          onValueChange={selectTab}
-          style={NAV_WIDTH}
-        />
-      </nav>
+        >
+          <span className="app-quick-add-label">Catat</span>
+        </Button>
+      </div>
 
       {quickAdd && <QuickAdd onClose={() => setQuickAdd(false)} />}
     </div>

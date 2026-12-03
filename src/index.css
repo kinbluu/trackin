@@ -139,6 +139,52 @@
   border-radius: inherit;
 }
 
+.app-foot-tabs {
+  --nav-slot: min(72px, calc((100vw - 32px) / 5));
+  position: relative;
+  display: flex;
+  gap: var(--nav-slot);
+  padding: var(--sp-1);
+}
+
+.app-foot-tabs > .lg-tab-bar {
+  --lg-tab-width: var(--nav-slot);
+  --lg-tab-inset: 0px;
+}
+
+.app-foot-tabs .lg-tab-bar-glass {
+  visibility: hidden;
+}
+
+.app-foot-glass {
+  --lg-glass: var(--lg-field-glass);
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.app-foot .app-quick-add {
+  position: absolute;
+  z-index: 3;
+  inset-inline: 0;
+  bottom: calc(100% - var(--sp-5));
+  margin-inline: auto;
+  width: var(--lg-control-size);
+  padding: 0;
+  border-radius: var(--radius-tile);
+}
+
+.app-quick-add-label {
+  position: absolute;
+  top: calc(100% + var(--sp-3));
+  inset-inline: 0;
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 500;
+  text-align: center;
+}
+
 /* A segment is a fixed 84px and the thumb steps by exactly that, so the
    control keeps the width of its segments instead of stretching past them. */
 .lg-segmented {
@@ -293,7 +339,7 @@ body {
     overflow: hidden;
     background: var(--bg);
     --bar-h: calc(env(safe-area-inset-top, 0px) + 56px);
-    --foot-h: calc(env(safe-area-inset-bottom, 0px) + 88px);
+    --foot-h: calc(env(safe-area-inset-bottom, 0px) + 96px);
   }
 
   .app-bar {
@@ -317,7 +363,6 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
     padding: 0 var(--sp-3) calc(env(safe-area-inset-bottom, 0px) + 10px);
   }
 
