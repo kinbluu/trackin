@@ -19,15 +19,16 @@ export default function QuickAdd({ onClose }: { onClose: () => void }) {
   const [direction, setDirection] = useState<"out" | "in">("out");
   const [category, setCategory] = useState("makan");
   const [merchant, setMerchant] = useState("");
+  const [date, setDate] = useState(todayKey);
 
   const amount = Number(raw.replace(/\D/g, ""));
-  const canSave = amount > 0;
+  const canSave = amount > 0 && date !== "";
 
   function save() {
     if (!canSave) return;
     actions.add([
       {
-        date: todayKey(),
+        date,
         amount,
         direction,
         merchant:
@@ -100,6 +101,11 @@ export default function QuickAdd({ onClose }: { onClose: () => void }) {
           onValueChange={setCategory}
           size="lg"
         />
+
+        <Field>
+          <FieldLabel>Tanggal</FieldLabel>
+          <Input type="date" required value={date} onValueChange={setDate} />
+        </Field>
 
         <Field>
           <FieldLabel>Catatan (opsional)</FieldLabel>
