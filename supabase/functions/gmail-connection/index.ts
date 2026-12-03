@@ -59,6 +59,10 @@ async function getGoogleToken(params: Record<string, string>): Promise<GoogleTok
     }),
     signal: AbortSignal.timeout(12_000),
   });
+  if (!response.ok) {
+    const failure: GoogleToken = await response.json().catch(() => ({}));
+    return { error: failure.error ?? "google" };
+  }
   return await response.json();
 }
 
