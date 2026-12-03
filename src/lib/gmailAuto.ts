@@ -116,7 +116,7 @@ async function checkGmail() {
     if (!access) return;
     publish({ connected: true, message: "Memeriksa notifikasi Livin’…" });
     const { seen, query } = gmailImportState();
-    const messages = await fetchNotifications(query, 100, { seen, accessToken: access.value });
+    const messages = await fetchNotifications(query, { seen, accessToken: access.value });
     if (gmailSession() !== account || connectionVersion !== version || !status.connected || !active) return;
     const { items } = parseNotifications(messages.filter((item) => isAutomaticSender(item.from)), { livinOnly: true });
     const count = actions.importGmail(items);

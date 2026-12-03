@@ -6,12 +6,13 @@ import { dedupeKey, livinTimeOf, type Candidate } from "./parse.ts";
 const KEY = "trackin.v1";
 const SETTINGS_KEY = "trackin.settings.v1";
 
+const GMAIL_SUBJECT = "subject:(transaksi OR pembayaran OR debit OR kredit)";
+
 const DEFAULT_SETTINGS: Settings = {
   countInternal: false,
   sourceKeywords: {},
   ownAccounts: [],
-  gmailQuery:
-    "subject:(transaksi OR pembayaran OR debit OR kredit) newer_than:14d",
+  gmailQuery: GMAIL_SUBJECT + " newer_than:30d",
 };
 
 const EMPTY: State = { tx: [], budgets: {}, settings: DEFAULT_SETTINGS };
@@ -35,10 +36,14 @@ function load(): State {
     const parsedSettings = rawSettings
       ? (JSON.parse(rawSettings) as Partial<Settings>)
       : {};
+    const settings = { ...DEFAULT_SETTINGS, ...parsed.settings, ...parsedSettings };
+    if (settings.gmailQuery === GMAIL_SUBJECT + " newer_than:14d") {
+      settings.gmailQuery = DEFAULT_SETTINGS.gmailQuery;
+    }
     return {
       tx: Array.isArray(parsed.tx) ? parsed.tx.map(normalizeTx) : [],
       budgets: parsed.budgets ?? {},
-      settings: { ...DEFAULT_SETTINGS, ...parsed.settings, ...parsedSettings },
+      settings,
     };
   } catch {
     return EMPTY;

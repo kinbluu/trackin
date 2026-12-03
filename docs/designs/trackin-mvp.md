@@ -79,7 +79,7 @@ Transfer dikecualikan dari perhitungan pengeluaran secara bawaan. Pengaturan “
 
 - Google Identity Services (https://accounts.google.com/gsi/client), model token: token akses langsung di browser, tanpa client secret, tanpa refresh token.
 - Cakupan: https://www.googleapis.com/auth/gmail.readonly.
-- Alur: tombol Hubungkan menghasilkan token yang disimpan di memori browser beserta masa berlakunya; tombol Tarik & urai menjalankan messages.list dengan kueri (default: subject transaksi/pembayaran/debit/kredit, newer_than:14d, bisa diubah), lalu messages.get format=full per pesan.
+- Alur: tombol Hubungkan menghasilkan token yang disimpan di memori browser beserta masa berlakunya; tombol Tarik & urai menjalankan messages.list dengan kueri (default: subject transaksi/pembayaran/debit/kredit, newer_than:30d, bisa diubah). Impor manual dan otomatis membaca semua halaman hasil, lalu memakai messages.get format=full untuk pesan yang perlu dibaca.
 - Ekstraksi: bagian text/plain didahulukan; bila hanya ada text/html, tag dibuang. Hasilnya masuk ke pengurai yang sama dengan tempelan teks.
 - Impor manual memakai token baca sementara. Untuk impor otomatis, pemilik login ke Supabase dan memberi izin Gmail satu kali. Edge Function memeriksa akun pemilik dan menyimpan token perpanjangan terenkripsi. Google dapat meminta izin ulang jika akses dicabut atau token kedaluwarsa.
 - Selama halaman terlihat, browser memeriksa kueri Gmail setiap menit. Impor otomatis menyimpan pembayaran QRIS Livin’ yang berhasil dari pengirim yang dikonfigurasi dan memakai ID email untuk mencegah pengulangan. Format lain tersedia di pratinjau impor manual. Kutipan teks sumber tetap di ponsel dan disertakan dalam ekspor JSON.

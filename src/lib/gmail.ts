@@ -171,16 +171,13 @@ export function loadGis(): Promise<void> {
 
 export async function fetchNotifications(
   query: string,
-  limit = 20,
   automatic?: { seen: ReadonlySet<string>; accessToken: string },
 ): Promise<Notification[]> {
   const accessToken = automatic?.accessToken ?? gmailToken()?.accessToken;
   if (!accessToken) throw new Error("Gmail belum terhubung");
 
   const listUrl =
-    "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=" +
-    String(limit) +
-    "&q=" +
+    "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=100&q=" +
     encodeURIComponent(query + (automatic
       ? " from:" + (/^[^\s@]+@[a-z0-9.-]+$/.test(AUTO_SENDER) ? AUTO_SENDER : "bankmandiri.co.id")
       : ""));
@@ -195,7 +192,7 @@ export async function fetchNotifications(
     const list: { messages?: { id: string }[]; nextPageToken?: string } = await listResponse.json();
     for (const { id } of list.messages ?? []) if (!automatic?.seen.has(id)) ids.push(id);
     nextPage = list.nextPageToken;
-  } while (automatic && nextPage);
+  } while (nextPage);
 
   const notifications: Notification[] = [];
   for (let first = 0; first < ids.length; first += 10) {
