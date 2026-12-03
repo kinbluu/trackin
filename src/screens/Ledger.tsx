@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
-import { useMemo, useState, type CSSProperties } from "react";
-import { Button, Checkbox, SegmentedControl, Sheet } from "glisse";
+import { useMemo, useState } from "react";
+import { Button, Checkbox, Sheet } from "glisse";
 import { CATEGORY_ITEMS, categoryOf } from "../lib/categories.ts";
 import { dayLabel, periodRange, type Period } from "../lib/month.ts";
 import { idr } from "../lib/money.ts";
@@ -8,6 +8,7 @@ import { notifyLocalSave } from "../lib/notifications.ts";
 import { actions, isQuickAddTransaction, useStore } from "../lib/store.ts";
 import { CategoryMark } from "../components/CategoryMark.tsx";
 import { Empty } from "../components/Empty.tsx";
+import { FillSegmented } from "../components/FillSegmented.tsx";
 import { PeriodFilter } from "../components/PeriodFilter.tsx";
 import { Select } from "../components/Select.tsx";
 import QuickAdd from "./QuickAdd.tsx";
@@ -26,17 +27,14 @@ const DIRECTIONS = [
   { value: "in", label: "Masuk" },
 ];
 
-// Four segments are 84px each by default, wider than a phone. They share the width.
-const FIT_ROW = {
-  "--lg-tab-width": "min(84px, calc((100vw - 32px) / 4))",
-} as CSSProperties;
-
 export default function Ledger({
   focusId,
   onSelect,
+  onGoImport,
 }: {
   focusId: string | null;
   onSelect: (id: string | null) => void;
+  onGoImport: () => void;
 }) {
   const { tx } = useStore();
   const [filter, setFilter] = useState<Filter>("all");
@@ -77,22 +75,41 @@ export default function Ledger({
       <h1 className="screen-title">Transaksi</h1>
       <search className="contents">
         <PeriodFilter value={period} onChange={setPeriod} />
-        <SegmentedControl
+        <FillSegmented
           aria-label="Filter transaksi"
           items={FILTERS}
           value={filter}
           onValueChange={(value) => setFilter(value as Filter)}
           size="lg"
-          style={FIT_ROW}
         />
       </search>
 
-      {groups.length === 0 && (
-        <Empty
-          title="Belum ada transaksi yang cocok"
-          hint="Impor notifikasi dulu, atau catat tunai lewat tombol +."
-        />
-      )}
+      {groups.length === 0 &&
+        (period !== "all" || filter !== "all" ? (
+          <Empty
+            title="Tidak ada yang cocok"
+            hint="Filter ini tidak menemukan transaksi."
+          >
+            <Button
+              variant="filled"
+              onClick={() => {
+                setPeriod("all");
+                setFilter("all");
+              }}
+            >
+              Tampilkan semua
+            </Button>
+          </Empty>
+        ) : (
+          <Empty
+            title="Belum ada transaksi"
+            hint="Impor notifikasi dulu, atau catat tunai lewat tombol +."
+          >
+            <Button variant="filled" onClick={onGoImport}>
+              Impor dari notifikasi
+            </Button>
+          </Empty>
+        ))}
 
       {groups.map(([date, items]) => {
         const dayOut = items.reduce(
@@ -174,7 +191,7 @@ export default function Ledger({
             <p className="label" id="edit-direction">
               Arah
             </p>
-            <SegmentedControl
+            <FillSegmented
               aria-labelledby="edit-direction"
               items={DIRECTIONS}
               value={active.direction}

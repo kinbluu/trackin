@@ -1,14 +1,14 @@
 import { gooeyToast } from "goey-toast";
 import { X } from "lucide-react";
 import { useState } from "react";
-import { Button, SegmentedControl, Sheet } from "glisse";
+import { Button, Sheet } from "glisse";
 import { CATEGORY_ITEMS } from "../lib/categories.ts";
-import { idr } from "../lib/money.ts";
 import { todayKey } from "../lib/month.ts";
 import { notifyLocalSave } from "../lib/notifications.ts";
 import { actions } from "../lib/store.ts";
 import type { Tx } from "../lib/types.ts";
 import { Field, FieldLabel } from "../components/Field.tsx";
+import { FillSegmented } from "../components/FillSegmented.tsx";
 import { Input } from "../components/Input.tsx";
 import { Select } from "../components/Select.tsx";
 
@@ -80,16 +80,16 @@ export default function QuickAdd({ onClose, transaction }: {
             value={raw}
             onValueChange={setRaw}
             placeholder="0"
+            prefix="Rp"
             size="lg"
             autoFocus={!transaction}
           />
         </Field>
-        <p className="display small">{amount > 0 ? idr(amount) : "Rp0"}</p>
 
         <p className="label" id="quick-direction">
           Arah
         </p>
-        <SegmentedControl
+        <FillSegmented
           aria-labelledby="quick-direction"
           items={DIRECTIONS}
           value={direction}

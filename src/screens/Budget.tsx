@@ -38,6 +38,7 @@ export default function Budget() {
               const limit = budgets[category.id] ?? 0;
               const spent = categorySpend(tx, month, settings, category.id);
               const ratio = limit > 0 ? (spent / limit) * 100 : 0;
+              const showUsage = limit > 0 || spent > 0;
               return (
                 <li key={category.id}>
                   <div className="row-between">
@@ -47,18 +48,16 @@ export default function Budget() {
                     >
                       {category.label}
                     </label>
-                    {limit > 0 ? (
-                      <Tone value={spent} limit={limit} />
-                    ) : (
-                      <span className="pill">belum diisi</span>
-                    )}
+                    {limit > 0 && <Tone value={spent} limit={limit} />}
                   </div>
-                  <div className="budget-input">
-                    <span className="prefix">Rp</span>
+                  <div className="budget-field">
                     <Input
                       id={"budget-" + category.id}
-                      aria-describedby={"budget-usage-" + category.id}
+                      aria-describedby={
+                        showUsage ? "budget-usage-" + category.id : undefined
+                      }
                       inputMode="numeric"
+                      prefix="Rp"
                       placeholder="0"
                       value={limit > 0 ? limit.toLocaleString("id-ID") : ""}
                       onValueChange={(value) => {
@@ -73,13 +72,15 @@ export default function Budget() {
                       size="lg"
                     />
                   </div>
-                  <div
-                    className="row-between footnote"
-                    id={"budget-usage-" + category.id}
-                  >
-                    <span>terpakai {idr(spent)}</span>
-                    {limit > 0 && <span>{Math.round(ratio)}%</span>}
-                  </div>
+                  {showUsage && (
+                    <div
+                      className="row-between footnote"
+                      id={"budget-usage-" + category.id}
+                    >
+                      <span>terpakai {idr(spent)}</span>
+                      {limit > 0 && <span>{Math.round(ratio)}%</span>}
+                    </div>
+                  )}
                   {limit > 0 && (
                     <Bar
                       value={ratio}

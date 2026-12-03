@@ -193,12 +193,6 @@
   text-align: center;
 }
 
-/* A segment is a fixed 84px and the thumb steps by exactly that, so the
-   control keeps the width of its segments instead of stretching past them. */
-.lg-segmented {
-  align-self: center;
-}
-
 /* Glisse caps a field and a bar at 360px, as a macOS panel does. This is one
    column in a phone-wide window, so they take the width they are given. */
 .lg-input,
@@ -238,6 +232,12 @@
 .lg-input:has(input:focus-visible) {
   outline: 2px solid var(--lg-ring);
   outline-offset: 2px;
+}
+
+/* Glisse's placeholder is lighter than AA; the hint inside the field is text
+   the reader still has to read, so it takes the muted ink instead. */
+.lg-input input::placeholder {
+  color: var(--muted);
 }
 
 .lg-select:has(.lg-select-trigger:disabled) {
@@ -756,23 +756,16 @@ body {
     gap: 20px;
   }
 
-  .budget-input {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-2);
+  .budget-field {
     margin: var(--sp-2) 0 var(--sp-1);
   }
 
-  .budget-input .prefix {
+  /* A unit inside the field, as on the amount input of a receipt. */
+  .input-prefix {
+    flex: none;
     font-size: 13px;
     font-weight: 500;
     color: var(--muted);
-    flex: none;
-  }
-
-  .budget-input .lg-input {
-    flex: 1;
-    min-width: 0;
   }
 
   .import-text {

@@ -1,5 +1,4 @@
-import type { CSSProperties } from "react";
-import { SegmentedControl } from "glisse";
+import { FillSegmented } from "./FillSegmented.tsx";
 import type { Period } from "../lib/month.ts";
 
 const PERIODS = [
@@ -8,16 +7,12 @@ const PERIODS = [
   { value: "week", label: "Minggu ini" },
 ];
 
-const FIT_ROW = {
-  "--lg-tab-width": "min(112px, calc((100vw - 48px) / 3))",
-} as CSSProperties;
-
 export function PeriodFilter({ value, onChange }: {
   value: Period;
   onChange: (period: Period) => void;
 }) {
   return (
-    <SegmentedControl
+    <FillSegmented
       aria-label="Periode transaksi"
       items={PERIODS}
       value={value}
@@ -25,7 +20,6 @@ export function PeriodFilter({ value, onChange }: {
         if (next === "all" || next === "month" || next === "week") onChange(next);
       }}
       size="lg"
-      style={FIT_ROW}
     />
   );
 }

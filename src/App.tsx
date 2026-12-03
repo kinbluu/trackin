@@ -143,11 +143,7 @@ export default function App() {
         <Toolbar
           aria-label="trackin"
           items={[
-            <ToolbarTitle
-              key="title"
-              title={<Logo />}
-              subtitle="uang pribadi"
-            />,
+            <ToolbarTitle key="title" title={<Logo />} />,
             "spacer",
             <Button
               key="theme"
@@ -180,7 +176,11 @@ export default function App() {
             />
           )}
           {tab === "ledger" && (
-            <Ledger focusId={focusTx} onSelect={setFocusTx} />
+            <Ledger
+              focusId={focusTx}
+              onSelect={setFocusTx}
+              onGoImport={() => setTab("import")}
+            />
           )}
           {tab === "budget" && <Budget />}
           {tab === "import" && <Import />}
