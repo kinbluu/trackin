@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { Budgets, Settings, State, Tx } from "./types.ts";
 import { pairTransfers } from "./transfer.ts";
-import { livinTimeOf } from "./parse.ts";
+import { dedupeKey, livinTimeOf, type Candidate } from "./parse.ts";
 
 const KEY = "trackin.v1";
 const SETTINGS_KEY = "trackin.settings.v1";
@@ -18,18 +18,20 @@ const EMPTY: State = { tx: [], budgets: {}, settings: DEFAULT_SETTINGS };
 
 type SyncState = { account: string | null; deletedIds: string[] };
 let syncState: SyncState = { account: null, deletedIds: [] };
+const gmailSeen = new Set<string>();
 
 function load(): State {
   try {
     const raw = localStorage.getItem(KEY);
     const rawSettings = localStorage.getItem(SETTINGS_KEY);
     const parsed = raw
-      ? (JSON.parse(raw) as Partial<State & { sync: SyncState }>)
+      ? (JSON.parse(raw) as Partial<State & { sync: SyncState; gmailSeen: string[] }>)
       : {};
     syncState = {
       account: parsed.sync?.account ?? null,
       deletedIds: parsed.sync?.deletedIds ?? [],
     };
+    for (const id of parsed.gmailSeen ?? []) gmailSeen.add(id);
     const parsedSettings = rawSettings
       ? (JSON.parse(rawSettings) as Partial<Settings>)
       : {};
@@ -59,7 +61,7 @@ function persist() {
   try {
     localStorage.setItem(
       KEY,
-      JSON.stringify({ tx: state.tx, budgets: state.budgets, sync: syncState }),
+      JSON.stringify({ tx: state.tx, budgets: state.budgets, sync: syncState, gmailSeen: [...gmailSeen] }),
     );
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
   } catch {
@@ -88,6 +90,10 @@ export function onCommit(listener: () => void) {
   };
 }
 
+export function gmailImportState() {
+  return { seen: gmailSeen as ReadonlySet<string>, query: state.settings.gmailQuery };
+}
+
 export function transactionSyncState() {
   return { ...syncState, tx: state.tx };
 }
@@ -113,8 +119,34 @@ function newId(): string {
 }
 
 export const actions = {
-  add(items: Omit<Tx, "id" | "createdAt" | "updatedAt">[]): number {
+  importGmail(items: Candidate[]) {
+    const received = new Map<string, Candidate>();
+    const existing = new Map<string, Tx[]>();
+    const savedSources = new Set<string>();
+    for (const item of state.tx) {
+      if (item.source === "mandiri" && item.raw) savedSources.add(item.raw);
+      const key = dedupeKey(item.date, item.amount, item.direction, item.merchant);
+      const group = existing.get(key);
+      if (group) group.push(item);
+      else existing.set(key, [item]);
+    }
+    for (const item of items) {
+      if (!item.gmailId || gmailSeen.has(item.gmailId)) continue;
+      gmailSeen.add(item.gmailId);
+      if (item.raw && savedSources.has(item.raw)) continue;
+      if (existing.get(item.key)?.some((saved) => saved.source === item.source &&
+        (!saved.time || !item.time || saved.time === item.time))) continue;
+      received.set(item.gmailId, item);
+    }
+    if (received.size === 0) {
+      persist();
+      return 0;
+    }
+    return actions.add([...received.values()].map(({ gmailId: _gmailId, key: _key, ...item }) => item));
+  },
+  add(items: Omit<Tx, "id" | "createdAt" | "updatedAt">[], gmailIds: string[] = []): number {
     if (items.length === 0) return 0;
+    for (const id of gmailIds) gmailSeen.add(id);
     const now = Date.now();
     const added = items.map((item) => ({
       ...item,

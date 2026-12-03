@@ -9,6 +9,12 @@ import {
   gmailConfigured,
   gmailConnected,
 } from "../lib/gmail.ts";
+import {
+  connectAutomaticGmail,
+  disconnectAutomaticGmail,
+  getGmailStatus,
+  subscribeGmail,
+} from "../lib/gmailAuto.ts";
 import { idr } from "../lib/money.ts";
 import {
   dedupeKey,
@@ -18,7 +24,7 @@ import {
   type ParseResult,
 } from "../lib/parse.ts";
 import { SOURCE_ITEMS, sourceLabel } from "../lib/sources.ts";
-import { actions, exportJson, useStore } from "../lib/store.ts";
+import { actions, exportJson, gmailImportState, useStore } from "../lib/store.ts";
 import {
   getStatus,
   signIn,
@@ -57,10 +63,11 @@ export default function Import() {
   }, [tx]);
 
   function stage(result: ParseResult) {
+    const { seen } = gmailImportState();
     setDrafts(
       result.items.map((item) => ({
         ...item,
-        checked: !existing.has(item.key),
+        checked: !existing.has(item.key) && !(item.gmailId && seen.has(item.gmailId)),
       })),
     );
     setSkipped(result.skipped);
@@ -82,7 +89,7 @@ export default function Import() {
       raw: draft.raw,
       pairId: draft.pairId,
     }));
-    const count = actions.add(items);
+    const count = actions.add(items, checked.flatMap((item) => item.gmailId ? [item.gmailId] : []));
     setSaved(count);
     setDrafts(null);
     setText("");
@@ -192,6 +199,22 @@ function GmailCard({ onStage }: { onStage: (result: ParseResult) => void }) {
   const { settings } = useStore();
   const [gmailBusy, setGmailBusy] = useState(false);
   const [gmailNote, setGmailNote] = useState("");
+  const [connectionBusy, setConnectionBusy] = useState(false);
+  const gmail = useSyncExternalStore(subscribeGmail, getGmailStatus);
+  const backup = useSyncExternalStore(subscribeStatus, getStatus);
+
+  async function setAutomaticConnection() {
+    setConnectionBusy(true);
+    setGmailNote("");
+    try {
+      if (gmail.connected) await disconnectAutomaticGmail();
+      else await connectAutomaticGmail();
+    } catch (error) {
+      setGmailNote(error instanceof Error ? error.message : String(error));
+    } finally {
+      setConnectionBusy(false);
+    }
+  }
 
   async function handleGmail() {
     setGmailBusy(true);
@@ -230,9 +253,8 @@ function GmailCard({ onStage }: { onStage: (result: ParseResult) => void }) {
       ) : (
         <>
           <p className="footnote">
-            Menarik email dengan kueri di bawah, hanya baca. Token akses berlaku
-            sekitar satu jam dan tidak disimpan di perangkat ini, jadi hubungkan
-            lagi setelah memuat ulang.
+            Impor otomatis memeriksa pembayaran QRIS Livin’ saat Trackin terbuka.
+            Pakai Tarik & urai untuk memeriksa notifikasi lain.
           </p>
           <Field>
             <FieldLabel>Kueri</FieldLabel>
@@ -244,15 +266,14 @@ function GmailCard({ onStage }: { onStage: (result: ParseResult) => void }) {
             />
           </Field>
           <div className="row-actions">
-            <Button
-              onClick={() => {
-                void connectGmail().catch((error: unknown) =>
-                  setGmailNote(String(error)),
-                );
-              }}
-            >
-              {gmailConnected() ? "Hubungkan ulang" : "Hubungkan"}
-            </Button>
+            {backup.email && (
+              <Button
+                loading={connectionBusy}
+                onClick={() => void setAutomaticConnection()}
+              >
+                {gmail.connected ? "Putuskan impor otomatis" : "Hubungkan impor otomatis"}
+              </Button>
+            )}
             <Button
               variant="filled"
               loading={gmailBusy}
@@ -262,7 +283,7 @@ function GmailCard({ onStage }: { onStage: (result: ParseResult) => void }) {
             </Button>
           </div>
           <p className="footnote" role="status">
-            {gmailNote}
+            {gmailNote || gmail.message || (!backup.email && "Masuk ke Supabase untuk menyambungkan impor otomatis.")}
           </p>
         </>
       )}

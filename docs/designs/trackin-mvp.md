@@ -30,7 +30,7 @@ Pemilik tidak mau mencatat pengeluaran, tetapi butuh tahu ke mana uangnya pergi 
 | #   | Pertanyaan          | Jawaban                                        | Konsekuensi desain                                                                                  |
 | --- | ------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | A1  | Sumber email        | Mandiri tersering, harus jalan untuk bank lain | Daftar sumber berbasis data + aturan kata kunci yang bisa ditambah sendiri                          |
-| A2  | Akses email         | Gmail, read-only                               | OAuth Google Identity Services, cakupan gmail.readonly, token sekitar satu jam, tanpa refresh token |
+| A2  | Akses email         | Gmail, read-only                               | Google Identity Services dengan gmail.readonly. Impor QRIS Livin’ otomatis memakai token perpanjangan terenkripsi di Supabase |
 | A3  | Porsi tunai         | Kecil, mayoritas QRIS                          | Input manual pelengkap; deteksi sumber wajib mencakup dompet, bukan hanya bank                      |
 | A4  | Transfer antar-akun | Harus dikenali                                 | Pencocokan pasangan + kata kunci rekening sendiri                                                   |
 | A5  | Ukuran berhasil     | Bisa menahan pengeluaran                       | Insight aktif di layar utama (tempo, proyeksi, porsi sekunder, anggaran cepat habis)                |
@@ -58,7 +58,7 @@ Pemilik tidak mau mencatat pengeluaran, tetapi butuh tahu ke mana uangnya pergi 
 - Penyimpanan lokal: trackin.v1 untuk transaksi, anggaran, dan antrean penghapusan; pengaturan memakai kunci terpisah.
 - Sinkron: @supabase/supabase-js, login email (OTP/tautan ajaib), RLS auth.uid() = user_id.
 - PWA: manifest.webmanifest + service worker cache-first, fallback index.html saat offline.
-- Tidak ada telemetri. Panggilan jaringan hanya ke Gmail (saat diminta) dan Supabase (saat sinkron).
+- Browser menghubungi Gmail saat diminta dan saat memeriksa transaksi QRIS Livin’ otomatis. Supabase menangani koneksi Gmail dan cadangan metadata transaksi.
 
 ## 5. Sumber transaksi dinamis
 
@@ -81,7 +81,8 @@ Transfer dikecualikan dari perhitungan pengeluaran secara bawaan. Pengaturan “
 - Cakupan: https://www.googleapis.com/auth/gmail.readonly.
 - Alur: tombol Hubungkan menghasilkan token yang disimpan di memori browser beserta masa berlakunya; tombol Tarik & urai menjalankan messages.list dengan kueri (default: subject transaksi/pembayaran/debit/kredit, newer_than:14d, bisa diubah), lalu messages.get format=full per pesan.
 - Ekstraksi: bagian text/plain didahulukan; bila hanya ada text/html, tag dibuang. Hasilnya masuk ke pengurai yang sama dengan tempelan teks.
-- Token berlaku sekitar satu jam. Setelah memuat ulang halaman atau saat token habis, hubungkan Gmail kembali. Pengambilan email berjalan saat diminta. Kutipan teks sumber disimpan di ponsel bersama transaksi dan disertakan dalam ekspor JSON.
+- Impor manual memakai token baca sementara. Untuk impor otomatis, pemilik login ke Supabase dan memberi izin Gmail satu kali. Edge Function memeriksa akun pemilik dan menyimpan token perpanjangan terenkripsi. Google dapat meminta izin ulang jika akses dicabut atau token kedaluwarsa.
+- Selama halaman terlihat, browser memeriksa kueri Gmail setiap menit. Impor otomatis menyimpan pembayaran QRIS Livin’ yang berhasil dari pengirim yang dikonfigurasi dan memakai ID email untuk mencegah pengulangan. Format lain tersedia di pratinjau impor manual. Kutipan teks sumber tetap di ponsel dan disertakan dalam ekspor JSON.
 
 ## 8. Penyimpanan Supabase
 
@@ -123,7 +124,7 @@ Prinsip tampilan: satu angka besar per layar, garis pemisah tipis, teks 13 sampa
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Angka diam-diam salah              | Pratinjau wajib, teks asal disimpan, transfer dicocokkan dan bisa dimatikan, baris bisa diubah atau dihapus |
 | Aturan sumber salah konfigurasi    | Aturan kustom bisa dihapus; pengirim tak dikenal jatuh ke "Lainnya"                                         |
-| Token Gmail bocor lewat perangkat  | Cakupan baca saja, tanpa refresh token, berlaku sekitar satu jam, bisa dicabut dari akun Google             |
+| Token Gmail bocor lewat perangkat  | Cakupan baca saja. Token akses di memori browser. Token perpanjangan terenkripsi dan terbatas pada fungsi server             |
 | Anon key Supabase disalahgunakan   | RLS per pengguna; tanpa login tidak ada baris yang terbaca                                                  |
 | Data hilang saat cache dibersihkan | Ekspor JSON + cermin Supabase                                                                               |
 | Format notifikasi berubah          | Aturan per sumber berupa data, baris gagal urai dihitung dan ditampilkan                                    |
@@ -132,7 +133,7 @@ Prinsip tampilan: satu angka besar per layar, garis pemisah tipis, teks 13 sampa
 
 - **M1 (selesai):** pengurai, impor tempel, ringkasan, ledger, anggaran, input cepat, PWA, sumber dinamis, pencocokan transfer, insight.
 - **M1.5 (selesai di kode, butuh kredensial pemilik):** Gmail read-only, sinkron Supabase.
-- **M2:** kategori kustom, rekap mingguan, ekspor CSV, penarikan Gmail terjadwal saat aplikasi dibuka.
+- **M2:** kategori kustom, rekap mingguan, ekspor CSV.
 
 ## 14. Yang masih terbuka
 

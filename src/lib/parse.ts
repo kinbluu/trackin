@@ -7,6 +7,7 @@ import type { Notification } from "./gmail.ts";
 
 export type Candidate = Omit<Tx, "id" | "createdAt" | "updatedAt"> & {
   key: string;
+  gmailId?: string;
 };
 
 export type ParseResult = {
@@ -64,6 +65,7 @@ const MONTHS: Record<string, number> = {
 };
 
 export type ParseOptions = {
+  livinOnly?: boolean;
   today?: string;
   customSources?: Record<string, string>;
 };
@@ -134,11 +136,13 @@ export function parseNotifications(
         internal: false,
         source: "mandiri",
         raw: trimBlock(text),
+        gmailId: notification.id,
         key: dedupeKey(date, amount, "out", merchant),
       });
       continue;
     }
 
+    if (options.livinOnly) continue;
     const parsed = parseEmails(html ? text.replace(/\s+/g, " ") : text, options);
     for (const item of parsed.items) {
       result.items.push(mandiriSender ? { ...item, source: "mandiri" } : item);

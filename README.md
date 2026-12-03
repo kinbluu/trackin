@@ -32,7 +32,26 @@ Pencatat uang pribadi yang membaca notifikasi transaksi, bukan menuntut kamu men
 
 5. Muat ulang aplikasi, buka layar Impor, tekan Hubungkan lalu Tarik & urai.
 
-Token akses berlaku sekitar satu jam, hanya untuk membaca, dan tidak disimpan di perangkat ini: setelah memuat ulang, hubungkan lagi.
+Impor manual memakai token baca sementara. Untuk menyambungkan Gmail sekali dan menarik transaksi otomatis saat Trackin terbuka, aktifkan langkah tambahan di bawah.
+
+### Impor QRIS Livin’ otomatis
+
+1. Di Supabase SQL Editor, jalankan isi [gmail-connection.sql](supabase/gmail-connection.sql). Tabel ini menyimpan token perpanjangan terenkripsi dan hanya bisa diakses Edge Function.
+2. Di Edge Function Secrets, isi variabel berikut. Gunakan akun Gmail yang sama untuk login Supabase dan memberi izin Gmail.
+
+   | Secret | Nilai |
+   | --- | --- |
+   | `TRACKIN_APP_ORIGIN` | Alamat HTTPS Trackin, tanpa slash di akhir |
+   | `TRACKIN_GMAIL_OWNER_EMAIL` | Email pribadi pemilik |
+   | `TRACKIN_GOOGLE_CLIENT_ID` | Client ID yang sama dengan `VITE_GOOGLE_CLIENT_ID` |
+   | `TRACKIN_GOOGLE_CLIENT_SECRET` | Client Secret dari Google Cloud |
+   | `TRACKIN_GMAIL_TOKEN_KEY` | Kunci acak dari `openssl rand -base64 32` |
+
+3. Deploy fungsi dari root repo dengan `supabase functions deploy gmail-connection --project-ref PROJECT_REF`. Fungsi memverifikasi JWT dan email pemilik sendiri. Jalankan ulang [schema.sql](supabase/schema.sql) jika skema transaksi belum punya kolom jam.
+4. Di Google Cloud, pakai **Authorized JavaScript origins** yang sama dengan `TRACKIN_APP_ORIGIN`. Dengan status **External → Testing**, Google mengakhiri token Gmail setelah tujuh hari. Pindahkan ke **In production** sesuai persyaratan Google agar batas tujuh hari tersebut tidak berlaku. Jika Google tidak mengeluarkan token perpanjangan karena pernah memberi izin lewat impor manual, cabut akses lama Trackin di pengaturan Akun Google, lalu sambungkan ulang. [Masa berlaku token OAuth](https://developers.google.com/identity/protocols/oauth2#expiration)
+5. Deploy frontend terbaru. Masuk ke Supabase di Trackin, lalu buka **Impor → Gmail → Hubungkan impor otomatis** dan pilih Gmail yang sama. Trackin memeriksa notifikasi QRIS Livin’ setelah tersambung dan setiap menit selama halaman terlihat. Kueri di layar Impor membatasi rentang email. Sumber otomatis memakai pengirim domain `bankmandiri.co.id`. Jika alamat yang benar berbeda, set `VITE_GMAIL_AUTO_SENDER` ke alamat tersebut di hosting lalu build ulang.
+
+Browser memproses isi email. Supabase menyimpan metadata transaksi dan token perpanjangan terenkripsi. Untuk email selain QRIS Livin’, gunakan **Tarik & urai**.
 
 ## Sambungkan Supabase
 
@@ -52,7 +71,7 @@ Row Level Security aktif: anon key hanya bisa membaca dan menulis baris milik pe
 
 - Kategori kustom (sekarang tujuh kategori tetap).
 - Rekap mingguan dan ekspor CSV.
-- Penarikan Gmail terjadwal otomatis saat aplikasi dibuka.
+- Impor otomatis ketika Trackin tertutup.
 
 ## Dokumen
 

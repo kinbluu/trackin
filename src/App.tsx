@@ -13,6 +13,7 @@ import Home from "./screens/Home.tsx";
 import Import from "./screens/Import.tsx";
 import Ledger from "./screens/Ledger.tsx";
 import QuickAdd from "./screens/QuickAdd.tsx";
+import { startGmailImport } from "./lib/gmailAuto.ts";
 import {
   ArrowDownToLine,
   House,
@@ -68,6 +69,7 @@ function moveBetweenTabGroups(event: KeyboardEvent<HTMLDivElement>) {
 }
 
 export default function App() {
+  useEffect(startGmailImport, []);
   const [tab, setTab] = useState<Tab>("home");
   const [quickAdd, setQuickAdd] = useState(false);
   const [focusTx, setFocusTx] = useState<string | null>(null);

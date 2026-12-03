@@ -1,6 +1,7 @@
 const SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
 const TOKEN_KEY = "trackin.gmail.token";
+const AUTO_SENDER = import.meta.env.VITE_GMAIL_AUTO_SENDER?.trim().toLowerCase() ?? "";
 
 type TokenResponse = {
   access_token?: string;
@@ -18,6 +19,13 @@ type OAuth2 = {
     scope: string;
     callback: (response: TokenResponse) => void;
   }) => TokenClient;
+  initCodeClient: (config: {
+    client_id: string;
+    scope: string;
+    ux_mode: "popup";
+    callback: (response: { code?: string; error?: string }) => void;
+    error_callback: () => void;
+  }) => { requestCode: () => void };
 };
 
 declare global {
@@ -43,6 +51,7 @@ type Message = {
 };
 
 export type Notification = {
+  id: string;
   text: string;
   html: boolean;
   from: string;
@@ -107,7 +116,37 @@ export async function connectGmail(): Promise<void> {
   });
 }
 
-function loadGis(): Promise<void> {
+export function acceptGmailToken(accessToken: string, expiresIn = 3600) {
+  cached = { accessToken, expiresAt: Date.now() + expiresIn * 1000 };
+}
+
+export function clearGmailToken() {
+  cached = null;
+}
+
+export async function requestGmailCode(): Promise<string> {
+  const clientId = CLIENT_ID;
+  if (!clientId) throw new Error("Google Client ID belum diset.");
+  await loadGis();
+  return new Promise((resolve, reject) => {
+    const oauth = window.google?.accounts?.oauth2;
+    if (!oauth) {
+      reject(new Error("Google Identity Services tidak termuat."));
+      return;
+    }
+    oauth.initCodeClient({
+      client_id: clientId,
+      scope: SCOPE,
+      ux_mode: "popup",
+      callback: (response) => response.code
+        ? resolve(response.code)
+        : reject(new Error("Izin baca Gmail belum diberikan.")),
+      error_callback: () => reject(new Error("Jendela izin Gmail ditutup atau diblokir.")),
+    }).requestCode();
+  });
+}
+
+export function loadGis(): Promise<void> {
   if (window.google?.accounts?.oauth2) return Promise.resolve();
   return new Promise((resolve, reject) => {
     const existing =
@@ -133,48 +172,63 @@ function loadGis(): Promise<void> {
 export async function fetchNotifications(
   query: string,
   limit = 20,
+  automatic?: { seen: ReadonlySet<string>; accessToken: string },
 ): Promise<Notification[]> {
-  const token = gmailToken();
-  if (!token) throw new Error("Gmail belum terhubung");
+  const accessToken = automatic?.accessToken ?? gmailToken()?.accessToken;
+  if (!accessToken) throw new Error("Gmail belum terhubung");
 
   const listUrl =
     "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=" +
     String(limit) +
     "&q=" +
-    encodeURIComponent(query);
+    encodeURIComponent(query + (automatic
+      ? " from:" + (/^[^\s@]+@[a-z0-9.-]+$/.test(AUTO_SENDER) ? AUTO_SENDER : "bankmandiri.co.id")
+      : ""));
 
-  const listResponse = await fetch(listUrl, {
-    headers: { Authorization: "Bearer " + token.accessToken },
-  });
-  if (!listResponse.ok)
-    throw new Error("Gmail menolak permintaan: " + listResponse.status);
+  const headers = { Authorization: "Bearer " + accessToken };
+  const ids: string[] = [];
+  let nextPage: string | undefined;
+  do {
+    const url = nextPage ? listUrl + "&pageToken=" + encodeURIComponent(nextPage) : listUrl;
+    const listResponse = await fetch(url, { headers, signal: AbortSignal.timeout(15_000) });
+    if (!listResponse.ok) throw new Error("Gmail menolak permintaan: " + listResponse.status);
+    const list: { messages?: { id: string }[]; nextPageToken?: string } = await listResponse.json();
+    for (const { id } of list.messages ?? []) if (!automatic?.seen.has(id)) ids.push(id);
+    nextPage = list.nextPageToken;
+  } while (automatic && nextPage);
 
-  const list = (await listResponse.json()) as { messages?: { id: string }[] };
-  const ids = (list.messages ?? []).map((message) => message.id);
-
-  const notifications = await Promise.all(
-    ids.map(async (id) => {
+  const notifications: Notification[] = [];
+  for (let first = 0; first < ids.length; first += 10) {
+    const batch = await Promise.all(ids.slice(first, first + 10).map(async (id) => {
       const messageResponse = await fetch(
         "https://gmail.googleapis.com/gmail/v1/users/me/messages/" +
           id +
           "?format=full",
-        { headers: { Authorization: "Bearer " + token.accessToken } },
+        { headers, signal: AbortSignal.timeout(15_000) },
       );
-      if (!messageResponse.ok) return null;
+      if (!messageResponse.ok) {
+        if (messageResponse.status === 404) return null;
+        throw new Error("Email tidak bisa dibaca: " + messageResponse.status);
+      }
       const { payload } = (await messageResponse.json()) as Message;
       const content = extractContent(payload);
       if (!content) return null;
       const from = payload?.headers?.find(
         (header) => header.name.toLowerCase() === "from",
       )?.value ?? "";
-      return { ...content, from };
-    }),
-  );
-
-  return notifications.filter((item) => item !== null);
+      return { ...content, id, from };
+    }));
+    notifications.push(...batch.filter((item) => item !== null));
+  }
+  return notifications;
 }
 
-function extractContent(part?: MessagePart): Omit<Notification, "from"> | null {
+export function isAutomaticSender(from: string) {
+  const address = (/<([^<>]+)>/.exec(from)?.[1] ?? from).trim().toLowerCase();
+  return AUTO_SENDER ? address === AUTO_SENDER : /^[^\s@]+@(?:[a-z0-9-]+\.)*bankmandiri\.co\.id$/.test(address);
+}
+
+function extractContent(part?: MessagePart): Pick<Notification, "text" | "html"> | null {
   if (!part) return null;
   const text = part.body?.data ? decode(part.body.data).trim() : "";
   if (text && part.mimeType === "text/plain") return { text, html: false };

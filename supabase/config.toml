@@ -1,0 +1,2 @@
+[functions.gmail-connection]
+verify_jwt = false

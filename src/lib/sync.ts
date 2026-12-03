@@ -126,6 +126,30 @@ export async function signOut() {
   publish({ email: null, message: "belum masuk" });
 }
 
+export function gmailSession() {
+  const linked = transactionSyncState().account;
+  return session && (!linked || linked === session.user.id) ? session.user.id : null;
+}
+
+export function gmailBackupReady() {
+  return Boolean(session && transactionSyncState().account === session.user.id);
+}
+
+type GmailConnectionRequest = { action: "token" | "disconnect" } | { action: "connect"; code: string };
+
+export async function gmailConnectionRequest(body: GmailConnectionRequest) {
+  if (!gmailSession() || !session) throw new Error("Masuk ke akun Supabase milikmu.");
+  return await getClient().functions.invoke<{
+    connected: boolean;
+    reconnect?: boolean;
+    accessToken?: string;
+    expiresIn?: number;
+  }>("gmail-connection", {
+    body,
+    headers: { Authorization: "Bearer " + session.access_token },
+  });
+}
+
 let timer: number | undefined;
 let syncing = false;
 const TRANSACTION_COLUMNS =
