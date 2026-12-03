@@ -1,6 +1,16 @@
 # trackin
 
-Pencatat uang pribadi yang membaca notifikasi transaksi, bukan menuntut kamu mengetik ulang. Satu pemakai di satu ponsel. Supabase opsional untuk mencadangkan detail transaksi.
+Pencatat uang pribadi yang membaca notifikasi transaksi, bukan menuntut kamu mengetik ulang.
+
+Trackin memungut notifikasi yang sudah ada di email (QRIS, transfer bank, dompet digital), mengubahnya jadi daftar transaksi, lalu menjawab satu pertanyaan: bulan ini uang pergi ke mana, dan mana yang perlu ditahan. Datanya tinggal di ponsel; Supabase hanya cadangan opsional.
+
+**Ini aplikasi personal: satu orang, satu ponsel.** Tidak ada akun tim, berbagi data, atau peran pengguna. Keputusan produknya mengikuti itu:
+
+- Data lokal lebih dulu, jadi aplikasi tetap jalan saat offline atau saat Supabase belum diatur.
+- Impor Gmail memakai token baca berumur pendek di browser, bukan server yang menyimpan rahasia.
+- Kategori tetap tujuh; tidak ada undangan, anggota, atau ruang kerja bersama.
+
+Alasannya sederhana: pemiliknya tidak mau mencatat, sementara hampir semua transaksi non-tunai sudah meninggalkan jejak. Aplikasi ini memungut jejak itu, bukan menambah pekerjaan baru.
 
 ## Jalan
 
@@ -75,5 +85,6 @@ Row Level Security aktif: anon key hanya bisa membaca dan menulis baris milik pe
 
 ## Dokumen
 
-- docs/designs/trackin-mvp.md, spesifikasi MVP.
-- docs/briefs/2026-12-02-trackin-concepts.md, brief konsep dan keputusan.
+- [docs/designs/trackin-mvp.md](docs/designs/trackin-mvp.md), spesifikasi MVP.
+- [docs/briefs/2026-12-02-trackin-concepts.md](docs/briefs/2026-12-02-trackin-concepts.md), brief konsep dan keputusan.
+- [docs/brand/README.md](docs/brand/README.md), logo, warna, dan aturan pemakaian.
