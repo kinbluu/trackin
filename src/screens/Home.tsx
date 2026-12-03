@@ -4,19 +4,24 @@ import { categoryOf } from "../lib/categories.ts";
 import {
   dayLabel,
   currentMonth,
+  daysElapsed,
   monthLabel,
+  periodRange,
   shiftMonth,
+  todayKey,
+  type Period,
 } from "../lib/month.ts";
 import { idr, idrShort } from "../lib/money.ts";
 import { useStore } from "../lib/store.ts";
 import { buildInsights } from "../lib/insights.ts";
-import { categorySpend, summarize } from "../lib/summary.ts";
+import { categorySpend, periodBalance, summarizePeriod } from "../lib/summary.ts";
 import { Bar } from "../components/Bar.tsx";
 import { Card } from "../components/Card.tsx";
 import { CategoryMark } from "../components/CategoryMark.tsx";
 import { Empty } from "../components/Empty.tsx";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SectionTitle } from "../components/SectionTitle.tsx";
+import { PeriodFilter } from "../components/PeriodFilter.tsx";
 
 type Props = {
   onGoImport: () => void;
@@ -25,15 +30,25 @@ type Props = {
 
 export default function Home({ onGoImport, onOpenTx }: Props) {
   const { tx, budgets, settings } = useStore();
-  const [month, setMonth] = useState(() => currentMonth());
-  const summary = summarize(tx, month, settings);
-  const insights = buildInsights(tx, month, settings, budgets);
+  const [month, setMonth] = useState(currentMonth);
+  const [period, setPeriod] = useState<Period>("month");
+  const today = todayKey();
+  const range = periodRange(period, month, today);
+  const periodTx = tx.filter(
+    (item) => item.date >= range.start && item.date <= range.end,
+  );
+  const summary = summarizePeriod(periodTx, settings);
+  const { opening, closing } = periodBalance(tx, range);
+  const insights = period === "month"
+    ? buildInsights(tx.filter((item) => item.date <= today), month, settings, budgets)
+    : [];
+  const pastMonth = month < today.slice(0, 7);
 
-  const alerts = Object.entries(budgets)
+  const alerts = (period === "month" ? Object.entries(budgets) : [])
     .map(([categoryId, limit]) => ({
       categoryId,
       limit,
-      spent: categorySpend(tx, month, settings, categoryId),
+      spent: categorySpend(periodTx, month, settings, categoryId),
     }))
     .filter((item) => item.spent / item.limit >= 0.8)
     .sort((a, b) => b.spent / b.limit - a.spent / a.limit);
@@ -49,46 +64,60 @@ export default function Home({ onGoImport, onOpenTx }: Props) {
   return (
     <div className="screen">
       <h1 className="sr-only">Ringkasan</h1>
-      <div className="month-nav">
-        <Button
-          className="tap"
-          icon={<ChevronLeft />}
-          aria-label="Bulan sebelumnya"
-          onClick={() => setMonth(shiftMonth(month, -1))}
-        />
-        <span className="month-label">{monthLabel(month)}</span>
-        <Button
-          className="tap"
-          icon={<ChevronRight />}
-          aria-label="Bulan berikutnya"
-          onClick={() => setMonth(shiftMonth(month, 1))}
-        />
-      </div>
+      <PeriodFilter
+        value={period}
+        onChange={(next) => {
+          setPeriod(next);
+          if (next === "month") setMonth(currentMonth());
+        }}
+      />
+      {period === "month" && (
+        <div className="month-nav">
+          <Button
+            className="tap"
+            icon={<ChevronLeft />}
+            aria-label="Bulan sebelumnya"
+            onClick={() => setMonth(shiftMonth(month, -1))}
+          />
+          <span className="month-label">{monthLabel(month)}</span>
+          <Button
+            className="tap"
+            icon={<ChevronRight />}
+            aria-label="Bulan berikutnya"
+            disabled={!pastMonth}
+            onClick={() => setMonth(shiftMonth(month, 1))}
+          />
+        </div>
+      )}
 
       <section className="hero">
-        <p className="label">Pengeluaran bulan ini</p>
-        <p className="display">{idr(summary.spent)}</p>
+        <p className="label">
+          {period === "month" && pastMonth ? "Saldo akhir bulan" : "Saldo tercatat"}
+        </p>
+        <p className="display">{idr(closing)}</p>
         <div className="hero-grid">
           <div>
-            <p className="label">Masuk</p>
-            <p className="value in">{idrShort(summary.income)}</p>
-          </div>
-          <div>
-            <p className="label">Harian</p>
-            <p className="value">{idrShort(summary.dailyAverage)}</p>
-          </div>
-          <div>
-            <p className="label">Selisih</p>
-            <p className={"value " + (summary.net >= 0 ? "in" : "out")}>
-              {idrShort(summary.net)}
+            <p className="label">Saldo awal</p>
+            <p className={"value wrap-anywhere text-sm " + (opening < 0 ? "out" : "")}>
+              {idr(opening)}
             </p>
           </div>
+          <div>
+            <p className="label">Masuk</p>
+            <p className="value in wrap-anywhere text-sm">{idr(summary.income)}</p>
+          </div>
+          <div>
+            <p className="label">Keluar</p>
+            <p className="value out wrap-anywhere text-sm">{idr(summary.spent)}</p>
+          </div>
         </div>
-        {summary.transfers > 0 && (
+        {period === "month" && summary.spent > 0 && (
           <p className="footnote">
-            {idr(summary.transfers)} pindah antar-akun tidak dihitung sebagai
-            pengeluaran.
+            Rata-rata keluar {idrShort(summary.spent / daysElapsed(month))} per hari.
           </p>
+        )}
+        {summary.transfers > 0 && (
+          <p className="footnote">Transfer antar-akun dikecualikan dari saldo.</p>
         )}
       </section>
 
@@ -134,7 +163,7 @@ export default function Home({ onGoImport, onOpenTx }: Props) {
 
       {!summary.hasData && (
         <Empty
-          title="Belum ada transaksi bulan ini"
+          title="Belum ada transaksi pada periode ini"
           hint="Tempel notifikasi transaksi dari email, atau catat tunai lewat tombol +."
         >
           <Button variant="filled" onClick={onGoImport}>

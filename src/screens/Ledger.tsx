@@ -2,11 +2,12 @@ import { X } from "lucide-react";
 import { useMemo, useState, type CSSProperties } from "react";
 import { Button, Checkbox, SegmentedControl, Sheet } from "glisse";
 import { CATEGORY_ITEMS, categoryOf } from "../lib/categories.ts";
-import { dayLabel } from "../lib/month.ts";
+import { dayLabel, periodRange, type Period } from "../lib/month.ts";
 import { idr } from "../lib/money.ts";
 import { actions, isQuickAddTransaction, useStore } from "../lib/store.ts";
 import { CategoryMark } from "../components/CategoryMark.tsx";
 import { Empty } from "../components/Empty.tsx";
+import { PeriodFilter } from "../components/PeriodFilter.tsx";
 import { Select } from "../components/Select.tsx";
 import QuickAdd from "./QuickAdd.tsx";
 
@@ -38,10 +39,13 @@ export default function Ledger({
 }) {
   const { tx } = useStore();
   const [filter, setFilter] = useState<Filter>("all");
+  const [period, setPeriod] = useState<Period>("all");
+  const { start, end } = periodRange(period);
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const groups = useMemo(() => {
     const filtered = tx.filter((item) => {
+      if (period !== "all" && (item.date < start || item.date > end)) return false;
       if (filter === "all") return true;
       if (filter === "internal") return item.internal;
       if (item.internal) return false;
@@ -61,7 +65,7 @@ export default function Ledger({
       map.set(item.date, list);
     }
     return [...map.entries()];
-  }, [tx, filter]);
+  }, [tx, filter, period, start, end]);
 
   const active = focusId
     ? (tx.find((item) => item.id === focusId) ?? null)
@@ -71,6 +75,7 @@ export default function Ledger({
     <div className="screen">
       <h1 className="screen-title">Transaksi</h1>
       <search className="contents">
+        <PeriodFilter value={period} onChange={setPeriod} />
         <SegmentedControl
           aria-label="Filter transaksi"
           items={FILTERS}
@@ -83,7 +88,7 @@ export default function Ledger({
 
       {groups.length === 0 && (
         <Empty
-          title="Belum ada transaksi"
+          title="Belum ada transaksi yang cocok"
           hint="Impor notifikasi dulu, atau catat tunai lewat tombol +."
         />
       )}

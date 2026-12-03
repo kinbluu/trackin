@@ -75,6 +75,26 @@ export function todayKey(): string {
   return todayKeyOf(new Date());
 }
 
+export type Period = "all" | "month" | "week";
+
+export type PeriodRange = { start: string; end: string };
+
+export function periodRange(
+  period: Period,
+  month = currentMonth(),
+  today = todayKey(),
+): PeriodRange {
+  if (period === "all") return { start: "", end: today };
+  if (period === "month") {
+    const lastDay = month + "-" + daysInMonth(month);
+    return { start: month + "-01", end: lastDay < today ? lastDay : today };
+  }
+  const [year, monthNumber, day] = today.split("-").map(Number);
+  const monday = new Date(year, monthNumber - 1, day);
+  monday.setDate(day - (monday.getDay() + 6) % 7);
+  return { start: todayKeyOf(monday), end: today };
+}
+
 function todayKeyOf(date: Date): string {
   const pad = (value: number) => String(value).padStart(2, "0");
   return (
