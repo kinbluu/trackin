@@ -15,7 +15,7 @@ import { Bar } from "../components/Bar.tsx";
 import { Card } from "../components/Card.tsx";
 import { CategoryMark } from "../components/CategoryMark.tsx";
 import { Empty } from "../components/Empty.tsx";
-import { Icon } from "../components/Icon.tsx";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SectionTitle } from "../components/SectionTitle.tsx";
 
 type Props = {
@@ -52,14 +52,14 @@ export default function Home({ onGoImport, onOpenTx }: Props) {
       <div className="month-nav">
         <Button
           className="tap"
-          icon={<Icon name="left" />}
+          icon={<ChevronLeft />}
           aria-label="Bulan sebelumnya"
           onClick={() => setMonth(shiftMonth(month, -1))}
         />
         <span className="month-label">{monthLabel(month)}</span>
         <Button
           className="tap"
-          icon={<Icon name="right" />}
+          icon={<ChevronRight />}
           aria-label="Bulan berikutnya"
           onClick={() => setMonth(shiftMonth(month, 1))}
         />

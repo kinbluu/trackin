@@ -1,3 +1,4 @@
+import { X } from "lucide-react";
 import { useState } from "react";
 import { Button, SegmentedControl, Sheet } from "glisse";
 import { CATEGORY_ITEMS } from "../lib/categories.ts";
@@ -46,7 +47,15 @@ export default function QuickAdd({ onClose }: { onClose: () => void }) {
         if (!open) onClose();
       }}
       title="Catat cepat"
-      closeButton
+      closeButton={false}
+      action={
+        <Button
+          className="tap"
+          aria-label="Tutup"
+          icon={<X />}
+          onClick={onClose}
+        />
+      }
     >
       <form
         className="sheet-body"

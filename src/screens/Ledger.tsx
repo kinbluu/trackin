@@ -1,3 +1,4 @@
+import { X } from "lucide-react";
 import { useMemo, useState, type CSSProperties } from "react";
 import { Button, Checkbox, SegmentedControl, Sheet } from "glisse";
 import { CATEGORY_ITEMS, categoryOf } from "../lib/categories.ts";
@@ -142,7 +143,15 @@ export default function Ledger({
             if (!open) onSelect(null);
           }}
           title="Ubah transaksi"
-          closeButton
+          closeButton={false}
+          action={
+            <Button
+              className="tap"
+              aria-label="Tutup"
+              icon={<X />}
+              onClick={() => onSelect(null)}
+            />
+          }
         >
           <div className="sheet-body">
             <p className="display small">{idr(active.amount)}</p>

@@ -13,7 +13,15 @@ import Home from "./screens/Home.tsx";
 import Import from "./screens/Import.tsx";
 import Ledger from "./screens/Ledger.tsx";
 import QuickAdd from "./screens/QuickAdd.tsx";
-import { Icon } from "./components/Icon.tsx";
+import {
+  ArrowDownToLine,
+  House,
+  Moon,
+  Plus,
+  ReceiptText,
+  Sun,
+  Target,
+} from "lucide-react";
 
 type Tab = "home" | "ledger" | "budget" | "import";
 type Theme = "light" | "dark";
@@ -22,15 +30,15 @@ const NAV: { label: string; items: TabBarItem[] }[] = [
   {
     label: "Ringkasan dan Transaksi",
     items: [
-      { value: "home", label: "Ringkasan", icon: <Icon name="home" /> },
-      { value: "ledger", label: "Transaksi", icon: <Icon name="ledger" /> },
+      { value: "home", label: "Ringkasan", icon: <House /> },
+      { value: "ledger", label: "Transaksi", icon: <ReceiptText /> },
     ],
   },
   {
     label: "Anggaran dan Impor",
     items: [
-      { value: "budget", label: "Anggaran", icon: <Icon name="budget" /> },
-      { value: "import", label: "Impor", icon: <Icon name="import" /> },
+      { value: "budget", label: "Anggaran", icon: <Target /> },
+      { value: "import", label: "Impor", icon: <ArrowDownToLine /> },
     ],
   },
 ];
@@ -140,7 +148,7 @@ export default function App() {
             <Button
               key="theme"
               className="tap"
-              icon={<Icon name={theme === "dark" ? "sun" : "moon"} />}
+              icon={theme === "dark" ? <Sun /> : <Moon />}
               aria-label={
                 theme === "dark"
                   ? "Ganti ke tema terang"
@@ -194,7 +202,7 @@ export default function App() {
           className="tap app-quick-add"
           aria-label="Catat cepat"
           aria-haspopup="dialog"
-          icon={<Icon name="plus" />}
+          icon={<Plus />}
           size="lg"
           variant="filled"
           onClick={() => setQuickAdd(true)}

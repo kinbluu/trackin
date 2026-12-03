@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/react/select";
-import { Icon } from "./Icon.tsx";
+import { Check, ChevronsUpDown } from "lucide-react";
 
 /** One choice: Glisse's pop-up button, with ui-sdk's list under it instead of
  *  the system's, so the glass and the rows are the app's own. */
@@ -46,9 +46,7 @@ export function Select({
           {...trigger}
         >
           <SelectValue />
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d="m5 6.5 3-3 3 3M5 9.5l3 3 3-3" />
-          </svg>
+          <ChevronsUpDown />
         </SelectTrigger>
       </Glass>
       <SelectContent className="lg-select-list" align="start">
@@ -62,7 +60,7 @@ export function Select({
             >
               {item.label}
               <SelectItemIndicator className="lg-select-check">
-                <Icon name="check" />
+                <Check />
               </SelectItemIndicator>
             </SelectItem>
           ))}
