@@ -8,6 +8,7 @@ import {
   ToolbarTitle,
   type TabBarItem,
 } from "glisse";
+import { Logo } from "./components/Logo.tsx";
 import Budget from "./screens/Budget.tsx";
 import Home from "./screens/Home.tsx";
 import Import from "./screens/Import.tsx";
@@ -143,7 +144,7 @@ export default function App() {
           items={[
             <ToolbarTitle
               key="title"
-              title="trackin"
+              title={<Logo />}
               subtitle="uang pribadi"
             />,
             "spacer",
