@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { gooeyToast } from "goey-toast";
 import { Button, Checkbox, Dialog } from "glisse";
 import { inputHints } from "@ui-sdk/core";
 import { Textarea } from "@ui-sdk/react/textarea";
@@ -16,6 +17,7 @@ import {
   subscribeGmail,
 } from "../lib/gmailAuto.ts";
 import { idr } from "../lib/money.ts";
+import { notifyLocalSave } from "../lib/notifications.ts";
 import {
   dedupeKey,
   parseEmails,
@@ -51,7 +53,6 @@ export default function Import() {
   const [text, setText] = useState("");
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
   const [skipped, setSkipped] = useState<string[]>([]);
-  const [saved, setSaved] = useState(0);
 
   const existing = useMemo(() => {
     const keys = new Set<string>();
@@ -62,16 +63,23 @@ export default function Import() {
     return keys;
   }, [tx]);
 
-  function stage(result: ParseResult) {
+  function stage(result: ParseResult, fromGmail = false) {
     const { seen } = gmailImportState();
-    setDrafts(
-      result.items.map((item) => ({
-        ...item,
-        checked: !existing.has(item.key) && !(item.gmailId && seen.has(item.gmailId)),
-      })),
-    );
+    const next = result.items.map((item) => ({
+      ...item,
+      checked: !existing.has(item.key) && !(item.gmailId && seen.has(item.gmailId)),
+    }));
+    setDrafts(next);
     setSkipped(result.skipped);
-    setSaved(0);
+    if (!next.length) {
+      gooeyToast.error("Tidak ada transaksi yang terbaca", {
+        description: fromGmail ? "Periksa kueri Gmail." : "Pastikan teks memuat nominal transaksi.",
+      });
+    } else if (!next.some((draft) => draft.checked)) {
+      gooeyToast.info("Semua transaksi sudah tercatat");
+    } else if (fromGmail) {
+      gooeyToast.info("Email diambil dari Gmail", { description: "Periksa pratinjau sebelum menyimpan." });
+    }
   }
 
   function handleSave() {
@@ -89,10 +97,14 @@ export default function Import() {
       raw: draft.raw,
       pairId: draft.pairId,
     }));
-    const count = actions.add(items, checked.flatMap((item) => item.gmailId ? [item.gmailId] : []));
-    setSaved(count);
+    const { count, persisted } = actions.add(
+      items,
+      checked.flatMap((item) => item.gmailId ? [item.gmailId] : []),
+    );
+    if (!count) return;
     setDrafts(null);
     setText("");
+    notifyLocalSave(persisted, count + " transaksi berhasil diimpor", "Impor gagal disimpan");
   }
 
   return (
@@ -103,10 +115,9 @@ export default function Import() {
         text={text}
         onTextChange={setText}
         onStage={() => stage(parseEmails(text, { customSources: settings.sourceKeywords }))}
-        saved={saved}
       />
 
-      <GmailCard onStage={stage} />
+      <GmailCard onStage={(result) => stage(result, true)} />
 
       <OwnAccountsCard />
 
@@ -154,10 +165,9 @@ type PasteCardProps = {
   text: string;
   onTextChange: (text: string) => void;
   onStage: () => void;
-  saved: number;
 };
 
-function PasteCard({ text, onTextChange, onStage, saved }: PasteCardProps) {
+function PasteCard({ text, onTextChange, onStage }: PasteCardProps) {
   return (
     <Card>
       <SectionTitle>Tempel notifikasi</SectionTitle>
@@ -186,11 +196,6 @@ function PasteCard({ text, onTextChange, onStage, saved }: PasteCardProps) {
           Urai
         </Button>
       </div>
-      {saved > 0 && (
-        <p className="footnote ok-text" role="status">
-          {saved} transaksi tersimpan.
-        </p>
-      )}
     </Card>
   );
 }
@@ -199,6 +204,7 @@ function GmailCard({ onStage }: { onStage: (result: ParseResult) => void }) {
   const { settings } = useStore();
   const [gmailBusy, setGmailBusy] = useState(false);
   const [gmailNote, setGmailNote] = useState("");
+  const querySave = useRef<boolean | null>(null);
   const [connectionBusy, setConnectionBusy] = useState(false);
   const gmail = useSyncExternalStore(subscribeGmail, getGmailStatus);
   const backup = useSyncExternalStore(subscribeStatus, getStatus);
@@ -207,10 +213,12 @@ function GmailCard({ onStage }: { onStage: (result: ParseResult) => void }) {
     setConnectionBusy(true);
     setGmailNote("");
     try {
-      if (gmail.connected) await disconnectAutomaticGmail();
-      else await connectAutomaticGmail();
+      const changed = gmail.connected ? await disconnectAutomaticGmail() : await connectAutomaticGmail();
+      if (changed) gooeyToast.success(gmail.connected ? "Koneksi otomatis Gmail diputus" : "Gmail otomatis terhubung");
     } catch (error) {
-      setGmailNote(error instanceof Error ? error.message : String(error));
+      const message = error instanceof Error ? error.message : String(error);
+      setGmailNote(message);
+      gooeyToast.error(gmail.connected ? "Gagal memutus koneksi Gmail" : "Gagal menghubungkan Gmail", { description: message });
     } finally {
       setConnectionBusy(false);
     }
@@ -223,19 +231,18 @@ function GmailCard({ onStage }: { onStage: (result: ParseResult) => void }) {
       if (!gmailConnected()) await connectGmail();
       const notifications = await fetchNotifications(settings.gmailQuery);
       if (notifications.length === 0) {
-        setGmailNote(
-          "Tidak ada email yang cocok dengan kueri itu. Longgarkan kata kuncinya.",
-        );
+        setGmailNote("Tidak ada email yang cocok. Longgarkan kata kunci kueri Gmail.");
+        gooeyToast.info("Tidak ada email yang cocok", { description: "Longgarkan kata kunci kueri Gmail." });
       } else {
         onStage(
           parseNotifications(notifications, { customSources: settings.sourceKeywords }),
         );
-        setGmailNote(
-          notifications.length + " email ditarik. Periksa pratinjau di bawah.",
-        );
+        setGmailNote(notifications.length + " email ditarik.");
       }
     } catch (error) {
-      setGmailNote(error instanceof Error ? error.message : String(error));
+      const message = error instanceof Error ? error.message : String(error);
+      setGmailNote(message);
+      gooeyToast.error("Gagal mengambil email Gmail", { description: message });
     } finally {
       setGmailBusy(false);
     }
@@ -260,9 +267,14 @@ function GmailCard({ onStage }: { onStage: (result: ParseResult) => void }) {
             <FieldLabel>Kueri</FieldLabel>
             <Input
               value={settings.gmailQuery}
-              onValueChange={(value) =>
-                actions.setSettings({ gmailQuery: value })
-              }
+              onValueChange={(value) => {
+                querySave.current = actions.setSettings({ gmailQuery: value });
+              }}
+              onBlur={() => {
+                if (querySave.current === null) return;
+                notifyLocalSave(querySave.current, "Kueri Gmail disimpan");
+                querySave.current = null;
+              }}
             />
           </Field>
           <div className="row-actions">
@@ -282,7 +294,7 @@ function GmailCard({ onStage }: { onStage: (result: ParseResult) => void }) {
               Tarik & urai
             </Button>
           </div>
-          <p className="footnote" role="status">
+          <p className="footnote">
             {gmailNote || gmail.message || (!backup.email && "Masuk ke Supabase untuk menyambungkan impor otomatis.")}
           </p>
         </>
@@ -313,18 +325,15 @@ function OwnAccountsCard() {
         <Input
           aria-describedby="own-accounts-hint"
           defaultValue={settings.ownAccounts.join(", ")}
-          onBlur={(event) =>
-            actions.setSettings({
-              ownAccounts: event.target.value
-                .split(",")
-                .map((value) => value.trim())
-                .filter(Boolean),
-            })
-          }
+          onBlur={(event) => {
+            const ownAccounts = event.target.value.split(",").map((value) => value.trim()).filter(Boolean);
+            if (ownAccounts.join(", ") === settings.ownAccounts.join(", ")) return;
+            notifyLocalSave(actions.setSettings({ ownAccounts }), "Kata kunci rekening disimpan");
+          }}
           placeholder="misal: kinbluu, 1234567890, gopay saya"
         />
       </Field>
-      <Button onClick={() => actions.pairAll()}>
+      <Button onClick={() => notifyLocalSave(actions.pairAll(), "Pemeriksaan transfer selesai")}>
         Deteksi transfer antar-akun
       </Button>
     </Card>
@@ -368,13 +377,12 @@ function RulesCard() {
       <Button
         disabled={keyword.trim().length < 2}
         onClick={() => {
-          actions.setSettings({
-            sourceKeywords: {
-              ...settings.sourceKeywords,
-              [keyword.trim().toLowerCase()]: keywordSource,
-            },
+          const rule = keyword.trim().toLowerCase();
+          const persisted = actions.setSettings({
+            sourceKeywords: { ...settings.sourceKeywords, [rule]: keywordSource },
           });
           setKeyword("");
+          notifyLocalSave(persisted, "Aturan sumber disimpan");
         }}
       >
         Tambah aturan
@@ -392,7 +400,7 @@ function RulesCard() {
                 onClick={() => {
                   const next = { ...settings.sourceKeywords };
                   delete next[rule];
-                  actions.setSettings({ sourceKeywords: next });
+                  notifyLocalSave(actions.setSettings({ sourceKeywords: next }), "Aturan sumber dihapus");
                 }}
               >
                 hapus
@@ -488,6 +496,15 @@ function SyncCard() {
   const sync = useSyncExternalStore(subscribeStatus, getStatus, getStatus);
   const [email, setEmail] = useState("");
 
+  async function runSync(action: () => Promise<boolean>, success: string, failure: string) {
+    try {
+      if (await action()) gooeyToast.success(success);
+      else gooeyToast.error(failure);
+    } catch {
+      gooeyToast.error(failure);
+    }
+  }
+
   return (
     <Card>
       <SectionTitle>Sinkron Supabase</SectionTitle>
@@ -509,10 +526,22 @@ function SyncCard() {
                   : ""}
               </p>
               <div className="row-actions">
-                <Button onClick={() => void pull()}>Tarik sekarang</Button>
-                <Button onClick={() => void push()}>Kirim sekarang</Button>
+                <Button
+                  disabled={sync.busy}
+                  onClick={() => void runSync(pull, "Data ditarik dari Supabase", "Gagal menarik data")}
+                >
+                  Tarik sekarang
+                </Button>
+                <Button
+                  disabled={sync.busy}
+                  onClick={() => void runSync(push, "Data dikirim ke Supabase", "Gagal mengirim data")}
+                >
+                  Kirim sekarang
+                </Button>
               </div>
-              <Button onClick={() => void signOut()}>Keluar</Button>
+              <Button onClick={() => void runSync(signOut, "Keluar dari Supabase", "Gagal keluar dari Supabase")}>
+                Keluar
+              </Button>
             </>
           ) : (
             <>
@@ -523,7 +552,7 @@ function SyncCard() {
                 className="flex flex-col gap-3"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  void signIn(email);
+                  void runSync(() => signIn(email), "Tautan masuk dikirim", "Gagal mengirim tautan masuk");
                 }}
               >
                 <Field>
@@ -543,7 +572,7 @@ function SyncCard() {
                   Kirim tautan masuk
                 </Button>
               </form>
-              <p className="footnote" role="status">
+              <p className="footnote">
                 {sync.message}
               </p>
             </>
@@ -561,12 +590,23 @@ function SettingsCard() {
   function download() {
     const blob = new Blob([exportJson()], { type: "application/json" });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download =
-      "trackin-" + new Date().toISOString().slice(0, 10) + ".json";
-    link.click();
-    URL.revokeObjectURL(url);
+    try {
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "trackin-" + new Date().toISOString().slice(0, 10) + ".json";
+      link.click();
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  function handleDownload() {
+    try {
+      download();
+      gooeyToast.success("Unduhan JSON dimulai");
+    } catch {
+      gooeyToast.error("Gagal mengekspor JSON");
+    }
   }
 
   return (
@@ -576,7 +616,7 @@ function SettingsCard() {
         <Checkbox
           checked={settings.countInternal}
           onCheckedChange={(checked) =>
-            actions.setSettings({ countInternal: checked })
+            notifyLocalSave(actions.setSettings({ countInternal: checked }), "Pengaturan transfer disimpan")
           }
           aria-describedby="count-internal-hint"
           role="switch"
@@ -588,7 +628,7 @@ function SettingsCard() {
         Transaksi dengan beberapa kemungkinan pasangan tetap dihitung.
       </p>
       <div className="row-actions">
-        <Button onClick={download}>Ekspor JSON</Button>
+        <Button onClick={handleDownload}>Ekspor JSON</Button>
         <Button destructive onClick={() => setConfirmReset(true)}>
           Hapus semua data
         </Button>
@@ -611,8 +651,9 @@ function SettingsCard() {
             <Button
               destructive
               onClick={() => {
-                actions.reset();
+                const persisted = actions.reset();
                 setConfirmReset(false);
+                notifyLocalSave(persisted, "Data di perangkat dihapus");
               }}
             >
               Hapus semua

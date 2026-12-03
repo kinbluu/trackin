@@ -1,3 +1,4 @@
+import { gooeyToast } from "goey-toast";
 import {
   acceptGmailToken,
   clearGmailToken,
@@ -7,6 +8,7 @@ import {
   loadGis,
   requestGmailCode,
 } from "./gmail.ts";
+import { notifyLocalSave } from "./notifications.ts";
 import { parseNotifications } from "./parse.ts";
 import { actions, gmailImportState } from "./store.ts";
 import {
@@ -69,6 +71,7 @@ export async function connectAutomaticGmail() {
   publish({ connected: true, message: "Gmail terhubung untuk impor otomatis." });
   lastCheck = 0;
   void checkGmail();
+  return true;
 }
 
 export async function disconnectAutomaticGmail() {
@@ -80,6 +83,7 @@ export async function disconnectAutomaticGmail() {
   access = null;
   clearGmailToken();
   publish({ connected: false, message: "Koneksi otomatis Gmail diputus." });
+  return true;
 }
 
 async function checkGmail() {
@@ -98,6 +102,7 @@ async function checkGmail() {
   if (now - lastCheck < 60_000) return;
   lastCheck = now;
   const version = connectionVersion;
+  const previousMessage = status.message;
   busy = true;
   try {
     if (!access || access.expires < now + 30_000) {
@@ -106,9 +111,13 @@ async function checkGmail() {
       if (!data.accessToken) {
         access = null;
         if (data.reconnect) clearGmailToken();
-        publish({ connected: false, message: data.reconnect
+        const message = data.reconnect
           ? "Izin Gmail berakhir. Sambungkan ulang untuk melanjutkan impor otomatis."
-          : "" });
+          : "";
+        publish({ connected: false, message });
+        if (message && message !== previousMessage) {
+          gooeyToast.warning("Sambungkan ulang Gmail", { description: message });
+        }
         return;
       }
       rememberAccess(data.accessToken, data.expiresIn);
@@ -119,13 +128,23 @@ async function checkGmail() {
     const messages = await fetchNotifications(query, { seen, accessToken: access.value });
     if (gmailSession() !== account || connectionVersion !== version || !status.connected || !active) return;
     const { items } = parseNotifications(messages.filter((item) => isAutomaticSender(item.from)), { livinOnly: true });
-    const count = actions.importGmail(items);
-    publish({ connected: true, message: count ? count + " transaksi diimpor otomatis." : "Sudah diperiksa. Belum ada transaksi Livin’ baru." });
+    const { count, persisted } = actions.importGmail(items);
+    if (!count) {
+      publish({ connected: true, message: "Sudah diperiksa. Belum ada transaksi Livin’ baru." });
+      return;
+    }
+    const success = count + " transaksi diimpor otomatis";
+    const failure = "Impor otomatis gagal disimpan";
+    publish({ connected: true, message: persisted ? success + "." : failure + " di perangkat." });
+    notifyLocalSave(persisted, success, failure);
   } catch (error) {
     if (gmailSession() === account && connectionVersion === version && active) {
       access = null;
       const message = error instanceof Error ? error.message : "Gmail belum bisa diperiksa.";
       publish({ ...status, message });
+      if (message !== previousMessage) {
+        gooeyToast.error("Impor otomatis Gmail gagal", { description: message });
+      }
     }
   } finally {
     busy = false;

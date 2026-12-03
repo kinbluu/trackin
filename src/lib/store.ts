@@ -65,23 +65,25 @@ let state: State = load();
 const listeners = new Set<() => void>();
 const commitListeners = new Set<() => void>();
 
-function persist() {
+function persist(key = KEY) {
   try {
-    localStorage.setItem(
-      KEY,
-      JSON.stringify({ tx: state.tx, budgets: state.budgets, sync: syncState, gmailSeen: [...gmailSeen] }),
-    );
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+    const value = key === SETTINGS_KEY
+      ? state.settings
+      : { tx: state.tx, budgets: state.budgets, sync: syncState, gmailSeen: [...gmailSeen] };
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    // storage penuh atau diblokir: data tetap hidup di memori sesi ini
+    return false;
   }
 }
 
-function commit(next: State) {
+function commit(next: State, key = KEY) {
   state = next;
-  persist();
+  const dataSaved = persist();
+  const settingsSaved = persist(SETTINGS_KEY);
   for (const listener of listeners) listener();
   for (const listener of commitListeners) listener();
+  return key === SETTINGS_KEY ? settingsSaved : dataSaved;
 }
 
 function subscribe(listener: () => void) {
@@ -151,13 +153,12 @@ export const actions = {
       received.set(item.gmailId, item);
     }
     if (received.size === 0) {
-      persist();
-      return 0;
+      return { count: 0, persisted: persist() };
     }
     return actions.add([...received.values()].map(({ gmailId: _gmailId, key: _key, ...item }) => item));
   },
-  add(items: Omit<Tx, "id" | "createdAt" | "updatedAt">[], gmailIds: string[] = []): number {
-    if (items.length === 0) return 0;
+  add(items: Omit<Tx, "id" | "createdAt" | "updatedAt">[], gmailIds: string[] = []): { count: number; persisted: boolean } {
+    if (items.length === 0) return { count: 0, persisted: true };
     for (const id of gmailIds) gmailSeen.add(id);
     const now = Date.now();
     const added = items.map((item) => ({
@@ -170,36 +171,36 @@ export const actions = {
       [...added, ...state.tx],
       state.settings.ownAccounts,
     );
-    commit({ ...state, tx: merged });
-    return added.length;
+    return { count: added.length, persisted: commit({ ...state, tx: merged }) };
   },
   updateQuickAdd(id: string, patch: Pick<Tx, "date" | "amount" | "direction" | "merchant" | "category">) {
     const item = state.tx.find((transaction) => transaction.id === id);
-    if (item && isQuickAddTransaction(item)) actions.update(id, patch);
+    if (item && isQuickAddTransaction(item)) return actions.update(id, patch);
+    return null;
   },
   update(id: string, patch: Partial<Tx>) {
     const tx = state.tx.map((item) =>
       item.id === id ? { ...item, ...patch, updatedAt: Date.now() } : item,
     );
-    commit({ ...state, tx: pairTransfers(tx, state.settings.ownAccounts) });
+    return commit({ ...state, tx: pairTransfers(tx, state.settings.ownAccounts) });
   },
   remove(id: string) {
-    if (!state.tx.some((item) => item.id === id)) return;
+    if (!state.tx.some((item) => item.id === id)) return null;
     syncState = { ...syncState, deletedIds: [...syncState.deletedIds, id] };
     const tx = state.tx.filter((item) => item.id !== id);
-    commit({ ...state, tx: pairTransfers(tx, state.settings.ownAccounts) });
+    return commit({ ...state, tx: pairTransfers(tx, state.settings.ownAccounts) });
   },
   setBudget(category: string, limit: number) {
     const budgets: Budgets = { ...state.budgets };
     if (limit > 0) budgets[category] = limit;
     else delete budgets[category];
-    commit({ ...state, budgets });
+    return commit({ ...state, budgets });
   },
   setSettings(patch: Partial<Settings>) {
-    commit({ ...state, settings: { ...state.settings, ...patch } });
+    return commit({ ...state, settings: { ...state.settings, ...patch } }, SETTINGS_KEY);
   },
   pairAll() {
-    commit({
+    return commit({
       ...state,
       tx: pairTransfers(state.tx, state.settings.ownAccounts),
     });
@@ -219,7 +220,7 @@ export const actions = {
     commit({ ...state, tx });
   },
   reset() {
-    commit({ ...EMPTY, settings: state.settings });
+    return commit({ ...EMPTY, settings: state.settings });
   },
 };
 

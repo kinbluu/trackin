@@ -109,21 +109,28 @@ export async function initSync() {
 export async function signIn(email: string) {
   const supabase = getClient();
   publish({ busy: true, message: "mengirim tautan masuk" });
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: { emailRedirectTo: window.location.origin },
-  });
-  publish({
-    busy: false,
-    message: error ? error.message : "cek email untuk tautan masuk",
-  });
+  try {
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: { emailRedirectTo: window.location.origin },
+    });
+    publish({ message: error ? error.message : "cek email untuk tautan masuk" });
+    return !error;
+  } finally {
+    publish({ busy: false });
+  }
 }
 
 export async function signOut() {
   const supabase = getClient();
-  await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut();
+  if (error) {
+    publish({ message: error.message });
+    return false;
+  }
   session = null;
   publish({ email: null, message: "belum masuk" });
+  return true;
 }
 
 export function gmailSession() {
@@ -205,15 +212,15 @@ export async function pull(): Promise<boolean> {
   }
 }
 
-export async function push() {
-  if (!session || syncing) return;
+export async function push(): Promise<boolean> {
+  if (!session || syncing) return false;
   const account = session.user.id;
   const local = transactionSyncState();
   if (local.account !== account) {
     publish({ message: local.account
       ? "Perangkat ini sudah terhubung ke akun Supabase lain"
       : "Tarik data dari Supabase sebelum mengirim" });
-    return;
+    return false;
   }
 
   const supabase = getClient();
@@ -226,10 +233,10 @@ export async function push() {
         .from("transactions")
         .upsert(local.tx.map(toRow), { onConflict: "id" })
         .setHeader("Authorization", auth);
-      if (session?.user.id !== account) return;
+      if (session?.user.id !== account) return false;
       if (error) {
         publish({ message: error.message });
-        return;
+        return false;
       }
     }
 
@@ -239,15 +246,16 @@ export async function push() {
         .delete()
         .in("id", local.deletedIds)
         .setHeader("Authorization", auth);
-      if (session?.user.id !== account) return;
+      if (session?.user.id !== account) return false;
       if (error) {
         publish({ message: error.message });
-        return;
+        return false;
       }
       acknowledgeDeletes(local.deletedIds);
     }
 
     publish({ message: "tersinkron", lastSync: Date.now() });
+    return true;
   } finally {
     syncing = false;
     publish({ busy: false });

@@ -8,6 +8,7 @@ import {
   ToolbarTitle,
   type TabBarItem,
 } from "glisse";
+import { GooeyToaster } from "goey-toast";
 import { Logo } from "./components/Logo.tsx";
 import Budget from "./screens/Budget.tsx";
 import Home from "./screens/Home.tsx";
@@ -215,6 +216,14 @@ export default function App() {
       </div>
 
       {quickAdd && <QuickAdd onClose={() => setQuickAdd(false)} />}
+      <GooeyToaster
+        position="top-center"
+        theme={theme}
+        preset="subtle"
+        sound={false}
+        showTimestamp={false}
+        closeOnEscape={false}
+      />
     </div>
   );
 }

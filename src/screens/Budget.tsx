@@ -1,6 +1,8 @@
+import { useRef } from "react";
 import { CATEGORIES } from "../lib/categories.ts";
 import { currentMonth, monthLabel } from "../lib/month.ts";
 import { idr, idrShort } from "../lib/money.ts";
+import { notifyLocalSave } from "../lib/notifications.ts";
 import { actions, useStore } from "../lib/store.ts";
 import { categorySpend, summarize } from "../lib/summary.ts";
 import { Bar } from "../components/Bar.tsx";
@@ -10,6 +12,7 @@ import { Tone } from "../components/Tone.tsx";
 
 export default function Budget() {
   const { tx, budgets, settings } = useStore();
+  const budgetSave = useRef<boolean | null>(null);
   const month = currentMonth();
   const summary = summarize(tx, month, settings);
 
@@ -58,12 +61,15 @@ export default function Budget() {
                       inputMode="numeric"
                       placeholder="0"
                       value={limit > 0 ? limit.toLocaleString("id-ID") : ""}
-                      onValueChange={(value) =>
-                        actions.setBudget(
-                          category.id,
-                          Number(value.replace(/\D/g, "")) || 0,
-                        )
-                      }
+                      onValueChange={(value) => {
+                        const next = Number(value.replace(/\D/g, "")) || 0;
+                          if (next !== limit) budgetSave.current = actions.setBudget(category.id, next);
+                        }}
+                        onBlur={() => {
+                          if (budgetSave.current === null) return;
+                        notifyLocalSave(budgetSave.current, limit ? "Anggaran disimpan" : "Batas anggaran dihapus");
+                        budgetSave.current = null;
+                      }}
                       size="lg"
                     />
                   </div>

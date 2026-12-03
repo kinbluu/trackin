@@ -2,6 +2,7 @@ const SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
 const TOKEN_KEY = "trackin.gmail.token";
 const AUTO_SENDER = import.meta.env.VITE_GMAIL_AUTO_SENDER?.trim().toLowerCase() ?? "";
+const POPUP_ERROR = "Jendela izin Gmail ditutup atau diblokir.";
 
 type TokenResponse = {
   access_token?: string;
@@ -18,6 +19,7 @@ type OAuth2 = {
     client_id: string;
     scope: string;
     callback: (response: TokenResponse) => void;
+    error_callback: () => void;
   }) => TokenClient;
   initCodeClient: (config: {
     client_id: string;
@@ -110,6 +112,7 @@ export async function connectGmail(): Promise<void> {
         };
         resolve();
       },
+      error_callback: () => reject(new Error(POPUP_ERROR)),
     });
 
     client.requestAccessToken({ prompt: "consent" });
@@ -141,32 +144,28 @@ export async function requestGmailCode(): Promise<string> {
       callback: (response) => response.code
         ? resolve(response.code)
         : reject(new Error("Izin baca Gmail belum diberikan.")),
-      error_callback: () => reject(new Error("Jendela izin Gmail ditutup atau diblokir.")),
+      error_callback: () => reject(new Error(POPUP_ERROR)),
     }).requestCode();
   });
 }
 
+let gisLoading: Promise<void> | undefined;
+
 export function loadGis(): Promise<void> {
   if (window.google?.accounts?.oauth2) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const existing =
-      document.querySelector<HTMLScriptElement>("script[data-gis]");
-    if (existing) {
-      existing.addEventListener("load", () => resolve());
-      existing.addEventListener("error", () =>
-        reject(new Error("gagal memuat Google Identity Services")),
-      );
-      return;
-    }
+  gisLoading ??= new Promise<void>((resolve, reject) => {
     const script = document.createElement("script");
     script.src = "https://accounts.google.com/gsi/client";
     script.async = true;
     script.dataset.gis = "true";
     script.onload = () => resolve();
-    script.onerror = () =>
-      reject(new Error("gagal memuat Google Identity Services"));
+    script.onerror = () => {
+      script.remove();
+      reject(new Error("Gagal memuat Google Identity Services"));
+    };
     document.head.appendChild(script);
-  });
+  }).finally(() => { gisLoading = undefined; });
+  return gisLoading;
 }
 
 export async function fetchNotifications(

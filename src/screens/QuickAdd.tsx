@@ -1,9 +1,11 @@
+import { gooeyToast } from "goey-toast";
 import { X } from "lucide-react";
 import { useState } from "react";
 import { Button, SegmentedControl, Sheet } from "glisse";
 import { CATEGORY_ITEMS } from "../lib/categories.ts";
 import { idr } from "../lib/money.ts";
 import { todayKey } from "../lib/month.ts";
+import { notifyLocalSave } from "../lib/notifications.ts";
 import { actions } from "../lib/store.ts";
 import type { Tx } from "../lib/types.ts";
 import { Field, FieldLabel } from "../components/Field.tsx";
@@ -37,9 +39,12 @@ export default function QuickAdd({ onClose, transaction }: {
       merchant: merchant.trim() || (direction === "in" ? "Uang masuk" : "Tunai"),
       category,
     };
-    if (transaction) actions.updateQuickAdd(transaction.id, details);
-    else actions.add([{ ...details, internal: false, source: "manual" }]);
+    const persisted = transaction
+      ? actions.updateQuickAdd(transaction.id, details)
+      : actions.add([{ ...details, internal: false, source: "manual" }]).persisted;
     onClose();
+    if (persisted === null) gooeyToast.error("Transaksi sudah tidak tersedia");
+    else notifyLocalSave(persisted, transaction ? "Transaksi diperbarui" : "Transaksi ditambahkan");
   }
 
   return (

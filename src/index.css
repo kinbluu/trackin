@@ -26,6 +26,14 @@
   --surface: #11161d;
   --surface-2: #19202a;
   --line: #26303d;
+  --gooey-fill: var(--surface);
+  --gooey-border: var(--line);
+  --gooey-title-default: var(--ink);
+  --gooey-title-success: color-mix(in srgb, var(--accent) 65%, var(--ink));
+  --gooey-title-info: var(--gooey-title-success);
+  --gooey-title-error: color-mix(in srgb, var(--danger) 65%, var(--ink));
+  --gooey-title-warning: color-mix(in srgb, var(--warn) 60%, var(--ink));
+  --gooey-description: var(--muted);
   --ink: #e8eef6;
   --muted: #94a3b6;
   /* Blue in both themes: as text on the page, as a fill under white, and
@@ -326,6 +334,10 @@ body {
 /* The app's own classes, in a layer so a Tailwind utility on the same element
    wins over them. The Glisse bridges above stay unlayered on purpose: Glisse's
    stylesheet is unlayered, and unlayered always beats layered. */
+.app [data-sonner-toaster][data-y-position="top"] {
+  top: calc(var(--bar-h) + var(--sp-2));
+}
+
 @layer components {
   /* The window: a glass toolbar over the content, a glass tab bar under it, and
    the content scrolling under both. */

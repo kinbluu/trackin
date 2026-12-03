@@ -4,6 +4,7 @@ import { Button, Checkbox, SegmentedControl, Sheet } from "glisse";
 import { CATEGORY_ITEMS, categoryOf } from "../lib/categories.ts";
 import { dayLabel, periodRange, type Period } from "../lib/month.ts";
 import { idr } from "../lib/money.ts";
+import { notifyLocalSave } from "../lib/notifications.ts";
 import { actions, isQuickAddTransaction, useStore } from "../lib/store.ts";
 import { CategoryMark } from "../components/CategoryMark.tsx";
 import { Empty } from "../components/Empty.tsx";
@@ -178,7 +179,7 @@ export default function Ledger({
               items={DIRECTIONS}
               value={active.direction}
               onValueChange={(value) =>
-                actions.update(active.id, { direction: value as "out" | "in" })
+                notifyLocalSave(actions.update(active.id, { direction: value as "out" | "in" }), "Arah transaksi diperbarui")
               }
               size="lg"
             />
@@ -191,7 +192,7 @@ export default function Ledger({
               items={CATEGORY_ITEMS}
               value={active.category}
               onValueChange={(value) =>
-                actions.update(active.id, { category: value })
+                notifyLocalSave(actions.update(active.id, { category: value }), "Kategori transaksi diperbarui")
               }
               size="lg"
             />
@@ -200,7 +201,7 @@ export default function Ledger({
               <Checkbox
                 checked={active.internal}
                 onCheckedChange={(checked) =>
-                  actions.update(active.id, { transferOverride: checked })
+                  notifyLocalSave(actions.update(active.id, { transferOverride: checked }), "Status transfer diperbarui")
                 }
                 role="switch"
               />
@@ -219,8 +220,9 @@ export default function Ledger({
             <Button
               destructive
               onClick={() => {
-                actions.remove(active.id);
+                const persisted = actions.remove(active.id);
                 onSelect(null);
+                if (persisted !== null) notifyLocalSave(persisted, "Transaksi dihapus");
               }}
             >
               Hapus transaksi
