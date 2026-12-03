@@ -8,6 +8,7 @@ export type Tx = {
   merchant: string;
   category: string;
   internal: boolean;
+  transferOverride?: boolean;
   source: string;
   raw?: string;
   pairId?: string;

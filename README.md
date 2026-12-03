@@ -1,6 +1,6 @@
 # trackin
 
-Pencatat uang pribadi yang membaca notifikasi transaksi, bukan menuntut kamu mengetik ulang. Satu pemakai, data di perangkatmu dan (opsional) di Supabase milikmu sendiri.
+Pencatat uang pribadi yang membaca notifikasi transaksi, bukan menuntut kamu mengetik ulang. Satu pemakai di satu ponsel. Supabase opsional untuk mencadangkan detail transaksi.
 
 ## Jalan
 
@@ -14,11 +14,11 @@ Pencatat uang pribadi yang membaca notifikasi transaksi, bukan menuntut kamu men
 - **Impor Gmail** — tarik email notifikasi dengan kueri yang bisa diatur, cakupan gmail.readonly, token berumur pendek di browser.
 - **Impor tempel** — untuk notifikasi SMS, WhatsApp, atau email yang malas dihubungkan.
 - **Pengurai** — nominal (Rp, rb, jt), arah masuk/keluar, merchant, tanggal, arah, sumber. Sumber dinamis: Mandiri, BCA, BRI, BNI, Permata, CIMB, Jago, SeaBank, Jenius, BTPN, GoPay, OVO, DANA, ShopeePay, LinkAja, AstraPay, kartu kredit, QRIS, plus aturan kata kunci buatan sendiri.
-- **Transfer antar-akun** — kata kunci rekening sendiri plus pencocokan pasangan (nominal sama, arah berlawanan, satu hari), supaya top up dan tarik tunai tidak dihitung dua kali.
+- **Transfer antar-akun** — pasangan dengan nominal sama, arah berlawanan, dan tanggal berdekatan bisa dikecualikan dari total. Jika ada beberapa kandidat, transaksi tetap dihitung sampai kamu menandainya sendiri.
 - **Insight** — tempo belanja dibanding bulan lalu, perkiraan akhir bulan, porsi uang ke kategori sekunder, anggaran yang habis lebih cepat dari kalender.
 - **Ringkasan, Anggaran, Transaksi** — angka bulanan per kategori, batas per kategori, ledger yang bisa diubah dan dihapus.
 - **Input tiga ketukan** untuk transaksi tunai.
-- **Supabase** — cermin data dengan RLS per pengguna; aplikasi tetap jalan penuh tanpa Supabase.
+- **Supabase** — cadangan detail transaksi dengan RLS per pengguna. Teks sumber, anggaran, dan pengaturan tetap di ponsel.
 - **PWA** — manifest + service worker, bisa dipasang dan dibuka offline.
 
 ## Sambungkan Gmail
@@ -37,7 +37,7 @@ Token akses berlaku sekitar satu jam, hanya untuk membaca, dan tidak disimpan di
 ## Sambungkan Supabase
 
 1. Buat project di supabase.com.
-2. SQL editor: jalankan isi supabase/schema.sql. Project lama: jalankan ulang berkasnya, karena kolom user_id kini diisi database lewat auth.uid().
+2. SQL editor: jalankan isi supabase/schema.sql. Untuk project lama, gunakan klien terbaru saat mengulang skema. Skema ini menghapus kolom teks sumber dan tabel cadangan anggaran serta pengaturan lama di Supabase. Ekspor JSON dari ponsel terlebih dahulu jika perlu menyimpan salinan lokal.
 3. Settings, API: salin Project URL dan anon key ke .env.local:
 
        VITE_SUPABASE_URL=https://xxxx.supabase.co

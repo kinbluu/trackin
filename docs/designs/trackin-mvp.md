@@ -3,7 +3,7 @@
 - **Author:** kinbluu
 - **Tanggal:** 2026-12-02 (revisi setelah jawaban pemilik)
 - **Status:** usulan, menunggu persetujuan. Goldfish review belum dijalankan.
-- **Ringkas:** PWA satu pemakai. Menarik notifikasi transaksi dari Gmail (atau tempelan teks), mengurainya jadi mutasi, mengenali pindah dana antar-akun, menyimpannya di Supabase, lalu menunjukkan ke mana uang pergi dan mana yang perlu ditahan.
+- **Ringkas:** PWA pribadi untuk satu ponsel. Trackin mengurai notifikasi Gmail atau teks tempelan, mengenali pindah dana antar-akun, mencadangkan detail transaksi ke Supabase, dan menunjukkan pola pengeluaran. Teks sumber tersimpan di ponsel.
 
 ## 1. Masalah
 
@@ -15,13 +15,13 @@ Pemilik tidak mau mencatat pengeluaran, tetapi butuh tahu ke mana uangnya pergi 
 
 1. Transaksi dari notifikasi Gmail masuk tanpa mengetik nominal atau merchant.
 2. Angka bulanan bisa dipercaya: pindah dana antar-akun tidak dihitung sebagai pengeluaran.
-3. Memberi peringatan sebelum uang habis, bukan hanya laporan setelah bulan berganti.
+3. Menampilkan peringatan saat pengeluaran tumbuh lebih cepat daripada periode pembanding atau anggaran kategori dipakai terlalu cepat.
 4. Bisa dipakai di ponsel, dipasang ke home screen, tetap terbuka saat offline.
-5. Setiap baris bisa diaudit: teks asal disimpan dan bisa dibuka.
+5. Teks sumber transaksi impor bisa dibuka di perangkat yang menyimpannya.
 
 **Batas**
 
-- Satu pemakai. Login hanya untuk Supabase.
+- Satu pemakai, satu ponsel, dan satu akun Supabase untuk penyimpanan lokal tersebut.
 - Penguraian dengan aturan teks, bukan model bahasa.
 - Tunai dianggap kecil (pemilik memakai QRIS); input manual tiga ketukan sebagai jalan keluar.
 
@@ -34,7 +34,7 @@ Pemilik tidak mau mencatat pengeluaran, tetapi butuh tahu ke mana uangnya pergi 
 | A3  | Porsi tunai         | Kecil, mayoritas QRIS                          | Input manual pelengkap; deteksi sumber wajib mencakup dompet, bukan hanya bank                      |
 | A4  | Transfer antar-akun | Harus dikenali                                 | Pencocokan pasangan + kata kunci rekening sendiri                                                   |
 | A5  | Ukuran berhasil     | Bisa menahan pengeluaran                       | Insight aktif di layar utama (tempo, proyeksi, porsi sekunder, anggaran cepat habis)                |
-| A6  | Penyimpanan         | Supabase                                       | Cermin data dengan RLS per pengguna; mode lokal tetap ada                                           |
+| A6  | Penyimpanan         | Supabase                                       | Cadangan detail transaksi dengan RLS per pengguna; teks sumber tetap di ponsel                                           |
 
 ## 4. Arsitektur
 
@@ -55,7 +55,7 @@ Pemilik tidak mau mencatat pengeluaran, tetapi butuh tahu ke mana uangnya pergi 
                                                             summarize() + buildInsights()
 
 - Klien saja: Vite + React + TypeScript. Tidak ada server milik sendiri.
-- Penyimpanan lokal: dua kunci localStorage (trackin.v1 untuk transaksi dan anggaran, kunci terpisah untuk pengaturan).
+- Penyimpanan lokal: trackin.v1 untuk transaksi, anggaran, dan antrean penghapusan; pengaturan memakai kunci terpisah.
 - Sinkron: @supabase/supabase-js, login email (OTP/tautan ajaib), RLS auth.uid() = user_id.
 - PWA: manifest.webmanifest + service worker cache-first, fallback index.html saat offline.
 - Tidak ada telemetri. Panggilan jaringan hanya ke Gmail (saat diminta) dan Supabase (saat sinkron).
@@ -69,35 +69,33 @@ Pemilik tidak mau mencatat pengeluaran, tetapi butuh tahu ke mana uangnya pergi 
 
 ## 6. Pengenalan transfer antar-akun
 
-Tiga lapis, dijalankan setiap kali transaksi disimpan dan bisa diulang manual:
+Trackin memeriksa transaksi lama dan baru saat menyimpan impor, mengubah transaksi, atau menjalankan deteksi ulang. Dua baris bisa berpasangan jika nominal sama, arah berlawanan, tanggal berselisih paling lama satu hari, dan ada petunjuk transfer. Sumber harus berbeda kecuali salah satu baris juga cocok dengan kata kunci rekening sendiri.
 
-1. **Kata kunci rekening sendiri.** Daftar kata (nama pemilik, nomor rekening, nama dompet) di layar Impor. Baris yang memuatnya langsung ditandai transfer.
-2. **Pasangan transaksi.** Keluar dan masuk dengan nominal sama, arah berlawanan, jarak tanggal maksimal satu hari, dan sedikitnya satu sisi memuat kata kunci transfer (transfer, top up, isi saldo, tarik tunai, penarikan, pindah dana). Kedua baris diberi pairId yang sama dan internal = true.
-3. **Pengecualian dari total.** internal tidak dihitung sebagai pengeluaran kecuali pengguna menyalakan "Hitung transfer antar-akun" di pengaturan.
+Pasangan otomatis dibuat hanya jika kedua baris saling menjadi satu-satunya kandidat. Jika pilihan pasangan lebih dari satu, baris tetap dihitung sesuai arah aslinya. Pemilik bisa menetapkan atau membatalkan tanda transfer untuk setiap baris di layar Transaksi. Deteksi ulang mempertahankan pilihan itu.
 
-Batas yang diakui: pasangan dengan nominal sama, arah berlawanan, dan jarak satu hari tanpa kata kunci transfer tidak dianggap transfer, supaya gaji masuk dan pembelian besar tidak saling menutup.
+Transfer dikecualikan dari perhitungan pengeluaran secara bawaan. Pengaturan “Hitung transfer antar-akun sebagai pengeluaran” memasukkannya kembali.
 
 ## 7. Gmail read-only
 
 - Google Identity Services (https://accounts.google.com/gsi/client), model token: token akses langsung di browser, tanpa client secret, tanpa refresh token.
 - Cakupan: https://www.googleapis.com/auth/gmail.readonly.
-- Alur: tombol Hubungkan menghasilkan token yang disimpan di localStorage beserta masa berlakunya; tombol Tarik & urai menjalankan messages.list dengan kueri (default: subject transaksi/pembayaran/debit/kredit, newer_than:14d, bisa diubah), lalu messages.get format=full per pesan.
+- Alur: tombol Hubungkan menghasilkan token yang disimpan di memori browser beserta masa berlakunya; tombol Tarik & urai menjalankan messages.list dengan kueri (default: subject transaksi/pembayaran/debit/kredit, newer_than:14d, bisa diubah), lalu messages.get format=full per pesan.
 - Ekstraksi: bagian text/plain didahulukan; bila hanya ada text/html, tag dibuang. Hasilnya masuk ke pengurai yang sama dengan tempelan teks.
-- Batas: token kedaluwarsa sekitar satu jam (hubungkan ulang), tidak ada penarikan latar belakang, tidak ada isi email yang disimpan di server mana pun.
+- Token berlaku sekitar satu jam. Setelah memuat ulang halaman atau saat token habis, hubungkan Gmail kembali. Pengambilan email berjalan saat diminta. Kutipan teks sumber disimpan di ponsel bersama transaksi dan disertakan dalam ekspor JSON.
 
 ## 8. Penyimpanan Supabase
 
-- Skema di supabase/schema.sql: tabel transactions (id uuid, user_id, date, amount, direction, merchant, category, internal, source, raw, pair_id, created_at, updated_at) dan app_state (user_id, budgets jsonb, settings jsonb).
-- RLS aktif di kedua tabel dengan policy auth.uid() = user_id. Anon key di klien hanya bisa menyentuh baris milik pengguna yang sedang login.
-- Sinkron: tarik semua baris, gabung per id dengan updatedAt terbaru menang, kirim ulang; baris yang sudah tidak ada di lokal dihapus di server. Pengiriman otomatis setelah perubahan (debounce sekitar 1,2 detik), penarikan saat login.
-- Tanpa VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY, aplikasi tetap jalan penuh secara lokal.
+- Supabase mencadangkan ID, tanggal, nominal, arah, merchant, kategori, sumber, status dan pasangan transfer, pilihan transfer manual, serta waktu pembuatan dan perubahan. Teks sumber, anggaran, dan pengaturan berada di ponsel.
+- RLS membatasi setiap operasi ke akun yang masuk. Ponsel menautkan penyimpanan lokal ke satu akun setelah tarikan pertama berhasil. Tarikan menggabungkan detail transaksi per ID dengan waktu perubahan terbaru dan mempertahankan teks sumber yang sudah ada di ponsel.
+- Hapus satu transaksi dari layar Transaksi untuk mengantrekan penghapusan di Supabase. Antrean tersimpan saat offline sampai server mengonfirmasi. Reset dari Pengaturan menghapus transaksi, teks sumber, dan anggaran di ponsel. Detail yang sudah dicadangkan bisa ditarik kembali.
+- Impor tempel, catat manual, ringkasan, dan anggaran tersedia tanpa Supabase. Login dan sinkronisasi memerlukan konfigurasi Supabase dan jaringan. Impor dari Gmail juga memerlukan konfigurasi Gmail dan jaringan.
 
 ## 9. Insight (tujuan menahan pengeluaran)
 
 src/lib/insights.ts menghasilkan paling banyak empat kartu, peringatan lebih dulu:
 
-1. **Tempo vs bulan lalu** — pengeluaran sampai hari ke-N dibanding periode sama bulan sebelumnya. Lima belas persen lebih tinggi = peringatan; lima belas persen lebih rendah = apresiasi.
-2. **Perkiraan akhir bulan** — tempo harian dikali jumlah hari.
+1. **Tempo vs bulan lalu** — pengeluaran sampai hari ke-N dibandingkan dengan tanggal 1 sampai N pada bulan sebelumnya, atau sampai akhir bulan jika lebih pendek. Jika pengeluaran pembanding nol, kartu tidak tampil. Selisih 15% ke atas memicu peringatan, selisih 15% ke bawah menampilkan apresiasi.
+2. **Perkiraan akhir bulan** — setelah minimal tiga hari, bagi pengeluaran dengan jumlah hari berjalan dan kalikan dengan jumlah hari kalender bulan itu.
 3. **Porsi sekunder** — Belanja + Hiburan + Lain-lain dibanding total; empat puluh persen atau lebih = peringatan.
 4. **Anggaran cepat habis** — kategori yang persentase pemakaian anggarannya melampaui persentase waktu berjalan lebih dari 20 poin.
 
@@ -140,4 +138,3 @@ Prinsip tampilan: satu angka besar per layar, garis pemisah tipis, teks 13 sampa
 
 1. Bentuk notifikasi Mandiri di Gmail: teks penuh atau HTML berat.
 2. Perlu kategori yang bisa ditambah sendiri atau tetap tujuh.
-3. Apakah perlu beberapa akun Supabase (misalnya akun cadangan).

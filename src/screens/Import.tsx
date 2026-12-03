@@ -278,9 +278,8 @@ function OwnAccountsCard() {
         Rekening sendiri
       </SectionTitle>
       <p className="footnote" id="own-accounts-hint">
-        Isi kata kunci yang menandai rekening atau dompet milikmu (nama
-        pemilik, nomor, nama dompet). Dipakai untuk menandai pindah dana
-        antar-akun supaya tidak dihitung dua kali.
+        Nama, nomor rekening, atau nama dompet milikmu membantu mencocokkan
+        dua transaksi dari sumber yang sama.
       </p>
       <Field>
         <FieldLabel>Kata kunci rekening</FieldLabel>
@@ -557,8 +556,8 @@ function SettingsCard() {
         <span>Hitung transfer antar-akun sebagai pengeluaran</span>
       </label>
       <p className="footnote" id="count-internal-hint">
-        Matikan (default) supaya top-up saldo, tarik tunai, dan bayar kartu
-        kredit tidak dihitung dua kali.
+        Transfer yang dikenali atau kamu tandai dikecualikan secara bawaan.
+        Transaksi dengan beberapa kemungkinan pasangan tetap dihitung.
       </p>
       <div className="row-actions">
         <Button onClick={download}>Ekspor JSON</Button>
@@ -567,17 +566,17 @@ function SettingsCard() {
         </Button>
       </div>
       <p className="footnote">
-        Data tersimpan di perangkat ini dan, kalau Supabase aktif, di project
-        Supabase-mu. Pasang ke home screen (Safari: Bagikan → Tambah ke Layar
-        Utama, Chrome: menu → Instal aplikasi) supaya tidak hilang saat tab
-        ditutup.
+        Supabase mencadangkan detail transaksi. Teks sumber, anggaran, dan
+        pengaturan tersimpan di perangkat ini. Ekspor JSON menyertakan teks
+        sumber untuk cadanganmu sendiri. Pasang ke layar utama lewat Safari
+        (Bagikan) atau Chrome (menu browser).
       </p>
 
       <Dialog
         open={confirmReset}
         onOpenChange={setConfirmReset}
         title="Hapus semua data?"
-        description="Semua transaksi dan anggaran di perangkat ini dihapus, dan tidak bisa dikembalikan."
+        description="Transaksi, teks sumber, dan anggaran di perangkat ini akan dihapus. Detail transaksi yang sudah dicadangkan bisa ditarik kembali dari Supabase."
         actions={
           <>
             <Button onClick={() => setConfirmReset(false)}>Batal</Button>

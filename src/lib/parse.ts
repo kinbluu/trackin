@@ -82,8 +82,7 @@ export function parseEmails(
       continue;
     }
     const direction = directionOf(block);
-    const internal = INTERNAL.test(block);
-    const merchant = internal
+    const merchant = INTERNAL.test(block)
       ? (internalLabel(block) ?? merchantOf(block))
       : merchantOf(block);
     const date = dateOf(block, today);
@@ -93,7 +92,7 @@ export function parseEmails(
       direction,
       merchant,
       category: categorize(block),
-      internal,
+      internal: false,
       source: detectSource(block, options.customSources ?? {}),
       raw: trimBlock(block),
       key: dedupeKey(date, amount, direction, merchant),

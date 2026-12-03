@@ -3,8 +3,13 @@ import {
   type Session,
   type SupabaseClient,
 } from "@supabase/supabase-js";
-import type { Budgets, Tx } from "./types.ts";
-import { actions, onCommit, snapshot } from "./store.ts";
+import type { Tx } from "./types.ts";
+import {
+  acknowledgeDeletes,
+  actions,
+  onCommit,
+  transactionSyncState,
+} from "./store.ts";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as
@@ -20,7 +25,6 @@ export type SyncStatus = {
 
 type Row = {
   id: string;
-  user_id: string;
   date: string;
   amount: number;
   direction: string;
@@ -28,7 +32,7 @@ type Row = {
   category: string;
   internal: boolean;
   source: string;
-  raw: string | null;
+  transfer_override: boolean | null;
   pair_id: string | null;
   created_at: number;
   updated_at: number;
@@ -88,7 +92,9 @@ export async function initSync() {
   supabase.auth.onAuthStateChange((event, next) => {
     session = next;
     publish({ email: next?.user.email ?? null });
-    if (event === "SIGNED_IN" && next) void pullThenPush();
+    if (event === "SIGNED_IN" && next) {
+      window.setTimeout(() => void pullThenPush(), 0);
+    }
   });
 
   onCommit(() => {
@@ -120,13 +126,14 @@ export async function signOut() {
 }
 
 let timer: number | undefined;
+let syncing = false;
+const TRANSACTION_COLUMNS =
+  "id,date,amount,direction,merchant,category,internal,source,transfer_override,pair_id,created_at,updated_at";
 
 function schedulePush() {
   window.clearTimeout(timer);
   timer = window.setTimeout(() => {
-    // push() skips while one is running, so a commit made mid-push would never
-    // reach the mirror: keep the timer armed until the push has finished.
-    if (pushing) {
+    if (syncing) {
       schedulePush();
       return;
     }
@@ -135,134 +142,94 @@ function schedulePush() {
 }
 
 export async function pullThenPush() {
-  const account = session?.user.id ?? null;
-  const pulled = await pull();
-  // Push menghapus setiap id server yang tidak ada di snapshot lokal, jadi baru
-  // aman kalau tarik berhasil untuk akun yang sama.
-  if (!pulled || !session || session.user.id !== account) return;
-  await push();
+  const account = session?.user.id;
+  if ((await pull()) && session?.user.id === account) await push();
 }
 
 export async function pull(): Promise<boolean> {
-  if (!session) return false;
+  if (!session || syncing) return false;
   const account = session.user.id;
-  const supabase = getClient();
-  const auth = "Bearer " + session.access_token;
-  publish({ busy: true, message: "menarik data" });
-  const { data, error } = await supabase
-    .from("transactions")
-    .select("*")
-    .setHeader("Authorization", auth);
-  if (error) {
-    publish({ busy: false, message: error.message });
+  const linkedAccount = transactionSyncState().account;
+  if (linkedAccount && linkedAccount !== account) {
+    publish({ message: "Perangkat ini sudah terhubung ke akun Supabase lain" });
     return false;
   }
-  const rows = (data ?? []) as Row[];
-  const { data: stateRow, error: stateError } = await supabase
-    .from("app_state")
-    .select("budgets")
-    .setHeader("Authorization", auth)
-    .maybeSingle();
-  if (stateError) {
-    publish({ busy: false, message: stateError.message });
-    return false;
-  }
-  // Restore menulis ke state lokal dan memicu kirim tertunda, jadi hasil tarik
-  // akun lain tidak boleh masuk begitu saja setelah sesi berganti.
-  if (!session || session.user.id !== account) {
-    publish({ busy: false, message: "akun berganti, tarik dibatalkan" });
-    return false;
-  }
-  const budgets = (stateRow?.budgets ?? undefined) as Budgets | undefined;
-  actions.restore(rows.map(fromRow), budgets);
-  publish({
-    busy: false,
-    message: rows.length + " baris di server",
-    lastSync: Date.now(),
-  });
-  return true;
-}
 
-let pushing = false;
+  const auth = "Bearer " + session.access_token;
+  syncing = true;
+  publish({ busy: true, message: "menarik data" });
+  try {
+    const { data, error } = await getClient()
+      .from("transactions")
+      .select(TRANSACTION_COLUMNS)
+      .setHeader("Authorization", auth)
+      .overrideTypes<Row[], { merge: false }>();
+    if (session?.user.id !== account) return false;
+    if (error) {
+      publish({ message: error.message });
+      return false;
+    }
+
+    const rows = data ?? [];
+    actions.restore(account, rows.map(fromRow));
+    publish({ message: rows.length + " baris di server", lastSync: Date.now() });
+    return true;
+  } finally {
+    syncing = false;
+    publish({ busy: false });
+  }
+}
 
 export async function push() {
-  if (!session || pushing) return;
+  if (!session || syncing) return;
+  const account = session.user.id;
+  const local = transactionSyncState();
+  if (local.account !== account) {
+    publish({ message: local.account
+      ? "Perangkat ini sudah terhubung ke akun Supabase lain"
+      : "Tarik data dari Supabase sebelum mengirim" });
+    return;
+  }
+
   const supabase = getClient();
-  // Baris tidak membawa pemilik; setiap permintaan dikunci ke sesi asal snapshot,
-  // supaya pergantian akun di tengah kirim tidak menulis data akun lain.
   const auth = "Bearer " + session.access_token;
-  const local = snapshot();
-
-  pushing = true;
+  syncing = true;
   publish({ busy: true, message: "mengirim data" });
-
-  const { data: remoteRows, error: listError } = await supabase
-    .from("transactions")
-    .select("id")
-    .setHeader("Authorization", auth);
-  if (listError) {
-    pushing = false;
-    publish({ busy: false, message: listError.message });
-    return;
-  }
-
-  const remoteIds = ((remoteRows ?? []) as { id: string }[]).map(
-    (row) => row.id,
-  );
-
-  // Lokal kosong bisa berarti perangkat baru atau data baru direset.
-  // Menghapus semua baris server dalam kondisi itu adalah kehilangan data, jadi hentikan di sini.
-  if (local.tx.length === 0 && remoteIds.length > 0) {
-    pushing = false;
-    publish({
-      busy: false,
-      message: "lokal kosong, server tidak diubah. Tekan tarik dulu.",
-    });
-    return;
-  }
-
-  const rows = local.tx.map(toRow);
-
-  if (rows.length > 0) {
-    const { error } = await supabase
-      .from("transactions")
-      .upsert(rows, { onConflict: "id" })
-      .setHeader("Authorization", auth);
-    if (error) {
-      pushing = false;
-      publish({ busy: false, message: error.message });
-      return;
+  try {
+    if (local.tx.length > 0) {
+      const { error } = await supabase
+        .from("transactions")
+        .upsert(local.tx.map(toRow), { onConflict: "id" })
+        .setHeader("Authorization", auth);
+      if (session?.user.id !== account) return;
+      if (error) {
+        publish({ message: error.message });
+        return;
+      }
     }
+
+    if (local.deletedIds.length > 0) {
+      const { error } = await supabase
+        .from("transactions")
+        .delete()
+        .in("id", local.deletedIds)
+        .setHeader("Authorization", auth);
+      if (session?.user.id !== account) return;
+      if (error) {
+        publish({ message: error.message });
+        return;
+      }
+      acknowledgeDeletes(local.deletedIds);
+    }
+
+    publish({ message: "tersinkron", lastSync: Date.now() });
+  } finally {
+    syncing = false;
+    publish({ busy: false });
   }
-
-  const localIds = new Set(local.tx.map((item) => item.id));
-  const stale = remoteIds.filter((id) => !localIds.has(id));
-
-  if (stale.length > 0) {
-    await supabase
-      .from("transactions")
-      .delete()
-      .in("id", stale)
-      .setHeader("Authorization", auth);
-  }
-
-  await supabase
-    .from("app_state")
-    .upsert(
-      {
-        budgets: local.budgets,
-        settings: local.settings,
-        updated_at: Date.now(),
-      },
-      { onConflict: "user_id" },
-    )
-    .setHeader("Authorization", auth);
-
-  pushing = false;
-  publish({ busy: false, message: "tersinkron", lastSync: Date.now() });
 }
 
-function toRow(item: Tx): Omit<Row, "user_id"> {
+function toRow(item: Tx): Row {
   return {
     id: item.id,
     date: item.date,
@@ -272,7 +239,7 @@ function toRow(item: Tx): Omit<Row, "user_id"> {
     category: item.category,
     internal: item.internal,
     source: item.source,
-    raw: item.raw ?? null,
+    transfer_override: item.transferOverride ?? null,
     pair_id: item.pairId ?? null,
     created_at: item.createdAt,
     updated_at: item.updatedAt,
@@ -289,7 +256,7 @@ function fromRow(row: Row): Tx {
     category: row.category,
     internal: row.internal,
     source: row.source,
-    raw: row.raw ?? undefined,
+    transferOverride: row.transfer_override ?? undefined,
     pairId: row.pair_id ?? undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,

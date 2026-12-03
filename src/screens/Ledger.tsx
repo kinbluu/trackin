@@ -189,7 +189,7 @@ export default function Ledger({
               <Checkbox
                 checked={active.internal}
                 onCheckedChange={(checked) =>
-                  actions.update(active.id, { internal: checked })
+                  actions.update(active.id, { transferOverride: checked })
                 }
                 role="switch"
               />

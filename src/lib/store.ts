@@ -15,11 +15,20 @@ const DEFAULT_SETTINGS: Settings = {
 
 const EMPTY: State = { tx: [], budgets: {}, settings: DEFAULT_SETTINGS };
 
+type SyncState = { account: string | null; deletedIds: string[] };
+let syncState: SyncState = { account: null, deletedIds: [] };
+
 function load(): State {
   try {
     const raw = localStorage.getItem(KEY);
     const rawSettings = localStorage.getItem(SETTINGS_KEY);
-    const parsed = raw ? (JSON.parse(raw) as Partial<State>) : {};
+    const parsed = raw
+      ? (JSON.parse(raw) as Partial<State & { sync: SyncState }>)
+      : {};
+    syncState = {
+      account: parsed.sync?.account ?? null,
+      deletedIds: parsed.sync?.deletedIds ?? [],
+    };
     const parsedSettings = rawSettings
       ? (JSON.parse(rawSettings) as Partial<Settings>)
       : {};
@@ -46,7 +55,7 @@ function persist() {
   try {
     localStorage.setItem(
       KEY,
-      JSON.stringify({ tx: state.tx, budgets: state.budgets }),
+      JSON.stringify({ tx: state.tx, budgets: state.budgets, sync: syncState }),
     );
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
   } catch {
@@ -75,8 +84,17 @@ export function onCommit(listener: () => void) {
   };
 }
 
-export function snapshot(): State {
-  return state;
+export function transactionSyncState() {
+  return { ...syncState, tx: state.tx };
+}
+
+export function acknowledgeDeletes(ids: string[]) {
+  const sent = new Set(ids);
+  syncState = {
+    ...syncState,
+    deletedIds: syncState.deletedIds.filter((id) => !sent.has(id)),
+  };
+  persist();
 }
 
 function newId(): string {
@@ -108,15 +126,16 @@ export const actions = {
     return added.length;
   },
   update(id: string, patch: Partial<Tx>) {
-    commit({
-      ...state,
-      tx: state.tx.map((item) =>
-        item.id === id ? { ...item, ...patch, updatedAt: Date.now() } : item,
-      ),
-    });
+    const tx = state.tx.map((item) =>
+      item.id === id ? { ...item, ...patch, updatedAt: Date.now() } : item,
+    );
+    commit({ ...state, tx: pairTransfers(tx, state.settings.ownAccounts) });
   },
   remove(id: string) {
-    commit({ ...state, tx: state.tx.filter((item) => item.id !== id) });
+    if (!state.tx.some((item) => item.id === id)) return;
+    syncState = { ...syncState, deletedIds: [...syncState.deletedIds, id] };
+    const tx = state.tx.filter((item) => item.id !== id);
+    commit({ ...state, tx: pairTransfers(tx, state.settings.ownAccounts) });
   },
   setBudget(category: string, limit: number) {
     const budgets: Budgets = { ...state.budgets };
@@ -133,22 +152,19 @@ export const actions = {
       tx: pairTransfers(state.tx, state.settings.ownAccounts),
     });
   },
-  restore(remoteTx: Tx[], remoteBudgets?: Budgets) {
-    const byId = new Map<string, Tx>();
-    for (const item of state.tx) byId.set(item.id, item);
+  restore(account: string, remoteTx: Tx[]) {
+    syncState = { ...syncState, account };
+    const deleted = new Set(syncState.deletedIds);
+    const byId = new Map(state.tx.map((item) => [item.id, item]));
     for (const item of remoteTx.map(normalizeTx)) {
+      if (deleted.has(item.id)) continue;
       const local = byId.get(item.id);
-      if (!local || item.updatedAt > local.updatedAt) byId.set(item.id, item);
+      if (!local || item.updatedAt > local.updatedAt) {
+        byId.set(item.id, { ...item, raw: local?.raw });
+      }
     }
-    const merged = pairTransfers(
-      [...byId.values()],
-      state.settings.ownAccounts,
-    );
-    commit({
-      ...state,
-      tx: merged,
-      budgets: { ...remoteBudgets, ...state.budgets },
-    });
+    const tx = pairTransfers([...byId.values()], state.settings.ownAccounts);
+    commit({ ...state, tx });
   },
   reset() {
     commit({ ...EMPTY, settings: state.settings });
