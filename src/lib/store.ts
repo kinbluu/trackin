@@ -12,7 +12,7 @@ const DEFAULT_SETTINGS: Settings = {
   countInternal: false,
   sourceKeywords: {},
   ownAccounts: [],
-  gmailQuery: GMAIL_SUBJECT + " newer_than:30d",
+  gmailQuery: GMAIL_SUBJECT + " newer_than:1y",
 };
 
 const EMPTY: State = { tx: [], budgets: {}, settings: DEFAULT_SETTINGS };
@@ -37,7 +37,10 @@ function load(): State {
       ? (JSON.parse(rawSettings) as Partial<Settings>)
       : {};
     const settings = { ...DEFAULT_SETTINGS, ...parsed.settings, ...parsedSettings };
-    if (settings.gmailQuery === GMAIL_SUBJECT + " newer_than:14d") {
+    if (
+      settings.gmailQuery === GMAIL_SUBJECT + " newer_than:14d" ||
+      settings.gmailQuery === GMAIL_SUBJECT + " newer_than:30d"
+    ) {
       settings.gmailQuery = DEFAULT_SETTINGS.gmailQuery;
     }
     return {
