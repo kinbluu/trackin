@@ -4,10 +4,11 @@ import { Button, Checkbox, SegmentedControl, Sheet } from "glisse";
 import { CATEGORY_ITEMS, categoryOf } from "../lib/categories.ts";
 import { dayLabel } from "../lib/month.ts";
 import { idr } from "../lib/money.ts";
-import { actions, useStore } from "../lib/store.ts";
+import { actions, isQuickAddTransaction, useStore } from "../lib/store.ts";
 import { CategoryMark } from "../components/CategoryMark.tsx";
 import { Empty } from "../components/Empty.tsx";
 import { Select } from "../components/Select.tsx";
+import QuickAdd from "./QuickAdd.tsx";
 
 type Filter = "all" | "out" | "in" | "internal";
 
@@ -37,6 +38,7 @@ export default function Ledger({
 }) {
   const { tx } = useStore();
   const [filter, setFilter] = useState<Filter>("all");
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const groups = useMemo(() => {
     const filtered = tx.filter((item) => {
@@ -137,13 +139,15 @@ export default function Ledger({
         );
       })}
 
-      {active && (
+      {active && active.id === editingId && isQuickAddTransaction(active) ? (
+        <QuickAdd transaction={active} onClose={() => setEditingId(null)} />
+      ) : active && (
         <Sheet
           open
           onOpenChange={(open) => {
             if (!open) onSelect(null);
           }}
-          title="Ubah transaksi"
+          title="Detail transaksi"
           closeButton={false}
           action={
             <Button
@@ -202,6 +206,11 @@ export default function Ledger({
 
             {active.raw && <p className="raw">{active.raw}</p>}
 
+            {isQuickAddTransaction(active) && (
+              <Button variant="filled" onClick={() => setEditingId(active.id)}>
+                Edit transaksi
+              </Button>
+            )}
             <Button
               destructive
               onClick={() => {

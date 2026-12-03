@@ -123,6 +123,10 @@ function newId(): string {
   );
 }
 
+export function isQuickAddTransaction(item: Tx): boolean {
+  return item.source === "manual" && item.raw === undefined;
+}
+
 export const actions = {
   importGmail(items: Candidate[]) {
     const received = new Map<string, Candidate>();
@@ -165,6 +169,10 @@ export const actions = {
     );
     commit({ ...state, tx: merged });
     return added.length;
+  },
+  updateQuickAdd(id: string, patch: Pick<Tx, "date" | "amount" | "direction" | "merchant" | "category">) {
+    const item = state.tx.find((transaction) => transaction.id === id);
+    if (item && isQuickAddTransaction(item)) actions.update(id, patch);
   },
   update(id: string, patch: Partial<Tx>) {
     const tx = state.tx.map((item) =>

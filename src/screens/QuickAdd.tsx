@@ -5,6 +5,7 @@ import { CATEGORY_ITEMS } from "../lib/categories.ts";
 import { idr } from "../lib/money.ts";
 import { todayKey } from "../lib/month.ts";
 import { actions } from "../lib/store.ts";
+import type { Tx } from "../lib/types.ts";
 import { Field, FieldLabel } from "../components/Field.tsx";
 import { Input } from "../components/Input.tsx";
 import { Select } from "../components/Select.tsx";
@@ -14,30 +15,30 @@ const DIRECTIONS = [
   { value: "in", label: "Masuk" },
 ];
 
-export default function QuickAdd({ onClose }: { onClose: () => void }) {
-  const [raw, setRaw] = useState("");
-  const [direction, setDirection] = useState<"out" | "in">("out");
-  const [category, setCategory] = useState("makan");
-  const [merchant, setMerchant] = useState("");
-  const [date, setDate] = useState(todayKey);
+export default function QuickAdd({ onClose, transaction }: {
+  onClose: () => void;
+  transaction?: Tx;
+}) {
+  const [raw, setRaw] = useState(() => transaction ? String(transaction.amount) : "");
+  const [direction, setDirection] = useState(transaction?.direction ?? "out");
+  const [category, setCategory] = useState(transaction?.category ?? "makan");
+  const [merchant, setMerchant] = useState(transaction?.merchant ?? "");
+  const [date, setDate] = useState(() => transaction?.date ?? todayKey());
 
   const amount = Number(raw.replace(/\D/g, ""));
   const canSave = amount > 0 && date !== "";
 
   function save() {
     if (!canSave) return;
-    actions.add([
-      {
-        date,
-        amount,
-        direction,
-        merchant:
-          merchant.trim() || (direction === "in" ? "Uang masuk" : "Tunai"),
-        category,
-        internal: false,
-        source: "manual",
-      },
-    ]);
+    const details = {
+      date,
+      amount,
+      direction,
+      merchant: merchant.trim() || (direction === "in" ? "Uang masuk" : "Tunai"),
+      category,
+    };
+    if (transaction) actions.updateQuickAdd(transaction.id, details);
+    else actions.add([{ ...details, internal: false, source: "manual" }]);
     onClose();
   }
 
@@ -47,7 +48,7 @@ export default function QuickAdd({ onClose }: { onClose: () => void }) {
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title="Catat cepat"
+      title={transaction ? "Edit transaksi" : "Catat cepat"}
       closeButton={false}
       action={
         <Button
@@ -75,7 +76,7 @@ export default function QuickAdd({ onClose }: { onClose: () => void }) {
             onValueChange={setRaw}
             placeholder="0"
             size="lg"
-            autoFocus
+            autoFocus={!transaction}
           />
         </Field>
         <p className="display small">{amount > 0 ? idr(amount) : "Rp0"}</p>
@@ -117,7 +118,7 @@ export default function QuickAdd({ onClose }: { onClose: () => void }) {
         </Field>
 
         <Button variant="filled" type="submit">
-          Simpan
+          {transaction ? "Simpan perubahan" : "Simpan"}
         </Button>
       </form>
     </Sheet>

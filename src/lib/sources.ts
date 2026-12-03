@@ -49,7 +49,7 @@ export function detectSource(
 ): string {
   for (const [keyword, source] of Object.entries(custom)) {
     const needle = keyword.trim().toLowerCase();
-    if (needle && text.toLowerCase().includes(needle)) return source;
+    if (source !== "manual" && needle && text.toLowerCase().includes(needle)) return source;
   }
 
   const lower = text.toLowerCase();
@@ -72,7 +72,5 @@ function matches(raw: string, lower: string, keyword: string): boolean {
 }
 
 /** The sources as the items a Select takes. */
-export const SOURCE_ITEMS = SOURCES.map((source) => ({
-  value: source.id,
-  label: source.label,
-}));
+export const SOURCE_ITEMS = SOURCES.filter((source) => source.id !== "manual")
+  .map((source) => ({ value: source.id, label: source.label }));
