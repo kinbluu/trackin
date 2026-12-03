@@ -210,9 +210,7 @@ export default function App() {
           size="lg"
           variant="filled"
           onClick={() => setQuickAdd(true)}
-        >
-          <span className="app-quick-add-label">Catat</span>
-        </Button>
+        />
       </div>
 
       {quickAdd && <QuickAdd onClose={() => setQuickAdd(false)} />}
