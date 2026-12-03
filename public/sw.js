@@ -1,4 +1,4 @@
-const CACHE = "trackin-v1";
+const CACHE = "trackin-v2";
 const SHELL = [
   "/",
   "/index.html",

@@ -1,6 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="16" fill="#0b0f0d"/>
-  <rect x="14" y="30" width="8" height="20" rx="3" fill="#57d98a"/>
-  <rect x="28" y="22" width="8" height="28" rx="3" fill="#57d98a" opacity=".72"/>
-  <rect x="42" y="14" width="8" height="36" rx="3" fill="#57d98a" opacity=".45"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64.00 64.00" width="64" height="64">
+  <title>trackin favicon</title>
+  <rect width="64" height="64" rx="14" fill="#3d8fef"/>
+  <g transform="translate(5.00 5.00) scale(0.2109)"><path d="M68 40 H132 L216 124 V188 A28 28 0 0 1 188 216 H68 A28 28 0 0 1 40 188 V68 A28 28 0 0 1 68 40 Z" fill="#ffffff"/></g>
 </svg>
